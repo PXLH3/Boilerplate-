@@ -1,0 +1,39 @@
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+
+/** Every error code of the API. The front end translates each one in `client/lib/errors.ts`. */
+export const errorCodes = [
+  "account.owns_team",
+  "account.wrong_password",
+  "admin.access_required",
+  "auth.forbidden",
+  "auth.unauthorized",
+  "billing.already_subscribed",
+  "billing.no_customer",
+  "billing.not_configured",
+  "file.quota_exceeded",
+  "file.too_large",
+  "impersonation.forbidden",
+  "internal",
+  "not_found",
+  "rate_limited",
+  "request.invalid",
+  "ticket.closed",
+  "turnstile.failed",
+  "webhook.in_progress",
+  "webhook.invalid_signature",
+  "webhook.processing_failed",
+] as const;
+export type ErrorCode = (typeof errorCodes)[number];
+
+/** Expected error. The app turns it into `{ code }` with its HTTP status. */
+export class ApiError extends Error {
+  readonly status: ContentfulStatusCode;
+  readonly code: ErrorCode;
+
+  constructor(status: ContentfulStatusCode, code: ErrorCode) {
+    super(code);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}

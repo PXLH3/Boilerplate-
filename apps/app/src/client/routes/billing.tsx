@@ -1,0 +1,112 @@
+import {
+  getPlan,
+  type Interval,
+  intervals,
+  type PaidPlanId,
+  paidPlanIds,
+} from "@repo/config/plans";
+import { site } from "@repo/config/site";
+import { formatDate, formatMoney } from "@repo/i18n/format";
+import { m } from "@repo/i18n/messages";
+import { getLocale } from "@repo/i18n/runtime";
+import { Alert } from "@repo/ui/alert";
+import { Button } from "@repo/ui/button";
+import { Card, CardTitle } from "@repo/ui/card";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router";
+import { ErrorAlert } from "../components/ErrorAlert.tsx";
+import { Loaded, Page } from "../components/Page.tsx";
+import { isManager, useAccount } from "../hooks/use-account.ts";
+import { api, call } from "../lib/api.ts";
+import { intervalNames, planNames } from "../lib/plans.ts";
+
+/** Current plan, and the way to Stripe to buy or manage it. */
+export function BillingPage() {
+  const locale = getLocale();
+  const [params] = useSearchParams();
+  const account = useAccount();
+  const canManage = isManager(account.data?.organization.role ?? "");
+  const billing = useQuery({ queryKey: ["billing"], queryFn: () => call(api.billing.$get()) });
+  const goTo = ({ url }: { url: string }) => window.location.assign(url);
+  const checkout = useMutation({
+    mutationFn: (choice: { planId: PaidPlanId; interval: Interval }) =>
+      call(api.billing.checkout.$post({ json: choice })),
+    onSuccess: goTo,
+  });
+  const portal = useMutation({
+    mutationFn: () => call(api.billing.portal.$post()),
+    onSuccess: goTo,
+  });
+
+  return (
+    <Page title={m.billing_title()}>
+      {params.get("checkout") === "success" && <Alert>{m.billing_success()}</Alert>}
+      <ErrorAlert error={checkout.error ?? portal.error} />
+      <Loaded query={billing}>
+        {({ plan, subscription, freeAccessEndsAt }) => (
+          <>
+            <Card>
+              <CardTitle>{m.billing_current_plan()}</CardTitle>
+              <p className="text-2xl font-semibold">{planNames[plan]()}</p>
+              {subscription && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {subscription.cancelAtPeriodEnd
+                    ? m.billing_ends({ date: formatDate(subscription.currentPeriodEnd, locale) })
+                    : m.billing_renews({ date: formatDate(subscription.currentPeriodEnd, locale) })}
+                </p>
+              )}
+              {subscription?.isPastDue && (
+                <Alert variant="destructive" className="mt-4">
+                  {m.billing_past_due()}
+                </Alert>
+              )}
+              {freeAccessEndsAt && (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {m.billing_free_access({ date: formatDate(freeAccessEndsAt, locale) })}
+                </p>
+              )}
+              {subscription && canManage && (
+                <Button
+                  className="mt-4"
+                  disabled={portal.isPending}
+                  onClick={() => portal.mutate()}
+                >
+                  {m.billing_manage()}
+                </Button>
+              )}
+            </Card>
+            {!canManage && (
+              <p className="text-sm text-muted-foreground">{m.billing_managers_only()}</p>
+            )}
+            {!subscription &&
+              canManage &&
+              paidPlanIds.map((planId) => (
+                <Card key={planId}>
+                  <CardTitle>{planNames[planId]()}</CardTitle>
+                  <div className="flex flex-wrap gap-2">
+                    {intervals.map((interval) => (
+                      <Button
+                        key={interval}
+                        variant="outline"
+                        disabled={checkout.isPending}
+                        onClick={() => checkout.mutate({ planId, interval })}
+                      >
+                        {m.billing_subscribe({
+                          price: formatMoney(
+                            getPlan(planId).prices?.[interval] ?? 0,
+                            site.currency,
+                            locale,
+                          ),
+                          interval: intervalNames[interval](),
+                        })}
+                      </Button>
+                    ))}
+                  </div>
+                </Card>
+              ))}
+          </>
+        )}
+      </Loaded>
+    </Page>
+  );
+}
