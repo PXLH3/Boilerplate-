@@ -57,8 +57,9 @@ export function AppLayout() {
           {impersonated && <ImpersonationBanner email={user.email} />}
           <header className="border-b">
             <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 p-4">
-              <span className="mr-4 font-semibold">{site.name}</span>
-              <nav className="flex flex-1 flex-wrap gap-1">
+              <span className="mr-auto font-semibold md:mr-4">{site.name}</span>
+              {/* On a phone, the menu has its own row, under the name and the sign-out button. */}
+              <nav className="order-last flex basis-full flex-wrap gap-1 md:order-none md:flex-1">
                 <MenuLink to="/" end label={m.nav_dashboard()} />
                 <MenuLink to="/billing" label={m.nav_billing()} />
                 {features.teams && <MenuLink to="/team" label={m.nav_team()} />}

@@ -82,7 +82,7 @@ function FilesCard() {
                 <tbody>
                   {data.files.map((file) => (
                     <tr key={file.id}>
-                      <Td className="break-all">{file.name}</Td>
+                      <Td className="min-w-40 break-all">{file.name}</Td>
                       <Td>{formatBytes(file.size, locale)}</Td>
                       <Td>{formatDate(file.createdAt, locale)}</Td>
                       <Td className="flex justify-end gap-1">
