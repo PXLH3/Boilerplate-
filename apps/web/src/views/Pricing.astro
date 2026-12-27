@@ -1,0 +1,64 @@
+---
+import { type PlanId, plans } from "@repo/config/plans";
+import { type Locale, site } from "@repo/config/site";
+import { formatBytes, formatMoney } from "@repo/i18n/format";
+import { m } from "@repo/i18n/messages";
+import { buttonVariants } from "@repo/ui/button";
+import Base from "../layouts/Base.astro";
+import { getAppUrl } from "../lib/urls.ts";
+
+/** Plans and prices, read from `packages/config`. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = [{}, { locale }] as const;
+const planTexts: Record<PlanId, { name: string; description: string }> = {
+  free: { name: m.plan_free_name(...text), description: m.plan_free_description(...text) },
+  pro: { name: m.plan_pro_name(...text), description: m.plan_pro_description(...text) },
+};
+const format = (cents: number) => formatMoney(cents, site.currency, locale);
+---
+
+<Base
+  title={m.pricing_title({ name: site.name }, { locale })}
+  description={m.pricing_description({ name: site.name }, { locale })}
+  locale={locale}
+  path="/pricing"
+>
+  <h1 class="text-4xl font-bold">{m.pricing_heading(...text)}</h1>
+  <p class="mt-4 text-lg text-muted-foreground">{m.pricing_intro(...text)}</p>
+  <ul class="mt-10 grid gap-6 md:grid-cols-2">
+    {
+      plans.map(({ id, prices, limits }) => (
+        <li class="flex flex-col rounded-lg border p-6">
+          <h2 class="text-xl font-semibold">{planTexts[id].name}</h2>
+          <p class="mt-2 text-muted-foreground">{planTexts[id].description}</p>
+          <p class="mt-6">
+            <span class="text-3xl font-bold">{format(prices?.month ?? 0)}</span>{" "}
+            {m.interval_month(...text)}
+          </p>
+          <p class="min-h-6 text-sm text-muted-foreground">
+            {prices &&
+              m.pricing_or(
+                { price: format(prices.year), interval: m.interval_year(...text) },
+                { locale },
+              )}
+          </p>
+          <ul class="mt-6 mb-8 list-disc space-y-1 pl-5">
+            <li>{m.plan_storage({ size: formatBytes(limits.storageBytes, locale) }, { locale })}</li>
+            <li>{m.plan_support(...text)}</li>
+          </ul>
+          <a
+            class:list={[buttonVariants({ variant: prices ? "default" : "outline" }), "mt-auto"]}
+            href={getAppUrl("/signup", locale)}
+          >
+            {m.pricing_choose({ plan: planTexts[id].name }, { locale })}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="mt-6 text-sm text-muted-foreground">{m.pricing_tax(...text)}</p>
+</Base>

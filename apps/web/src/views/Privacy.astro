@@ -1,0 +1,28 @@
+---
+import { type Locale, site } from "@repo/config/site";
+import { m } from "@repo/i18n/messages";
+import Legal from "./Legal.astro";
+
+/** Privacy policy, to complete for each SaaS. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = [{}, { locale }] as const;
+---
+
+<Legal
+  title={m.privacy_title(...text)}
+  description={m.privacy_description({ name: site.name }, { locale })}
+  locale={locale}
+  path="/legal/privacy"
+  sections={[
+    { title: m.privacy_data_title(...text), body: m.privacy_data_body(...text) },
+    { title: m.privacy_providers_title(...text), body: m.privacy_providers_body(...text) },
+    {
+      title: m.privacy_rights_title(...text),
+      body: m.privacy_rights_body({ email: site.supportEmail }, { locale }),
+    },
+  ]}
+/>
