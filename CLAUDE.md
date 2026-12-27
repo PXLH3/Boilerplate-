@@ -99,6 +99,16 @@ Never weaken, disable or delete a test to get it to pass. After three failures o
 - A fixed bug has a test that failed before the fix.
 - Do not test the framework or a simple text or style change.
 
+### On every interface change: responsive
+
+The public site, the dashboard and the admin panel must work on a phone, a tablet and a computer. Check every page you change in a real browser, in English and in French, at 320, 768 and 1280 px wide:
+
+- The page never scrolls sideways. A wide table scrolls inside its own container.
+- No text is cut or overlaps, and every menu, form and button stays visible and easy to tap.
+- Write styles for the phone first, then add the `sm:`, `md:` and `lg:` variants.
+
+Fix what breaks before you commit, and say which pages and widths you checked.
+
 ### Before every commit: quick checks
 
 Type check, lint, unit tests, translation keys and a secret scan of the diff. A failure blocks the commit. Never bypass the hooks (`--no-verify`).
