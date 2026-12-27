@@ -1,6 +1,5 @@
 import "@repo/ui/styles.css";
 import { features } from "@repo/config/features";
-import { locales } from "@repo/config/site";
 import { getLocale, setLocale } from "@repo/i18n/runtime";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
@@ -9,6 +8,7 @@ import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { AppLayout } from "./components/AppLayout.tsx";
 import { ApiRequestError } from "./lib/api.ts";
+import { readAskedLocale } from "./lib/locale.ts";
 import { AcceptInvitationPage } from "./routes/accept-invitation.tsx";
 import { BillingPage } from "./routes/billing.tsx";
 import { DashboardPage } from "./routes/dashboard.tsx";
@@ -21,10 +21,10 @@ import { SignupPage } from "./routes/signup.tsx";
 import { SupportPage } from "./routes/support.tsx";
 import { TeamPage } from "./routes/team.tsx";
 
-// The public site adds `?lang=` to its links, so that a visitor keeps the same language.
-const askedLocale = new URLSearchParams(window.location.search).get("lang");
-const locale = locales.find((known) => known === askedLocale);
-if (locale) setLocale(locale, { reload: false });
+// A visitor who comes from the public site keeps the same language.
+const asked = readAskedLocale(window.location.href);
+window.history.replaceState(window.history.state, "", asked.href);
+if (asked.locale) setLocale(asked.locale, { reload: false });
 document.documentElement.lang = getLocale();
 
 /** Loads a page of the admin panel on demand, so that customers never download it. */
