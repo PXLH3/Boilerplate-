@@ -1,0 +1,28 @@
+---
+import { type Locale, site } from "@repo/config/site";
+import { m } from "@repo/i18n/messages";
+import Legal from "./Legal.astro";
+
+/** Terms of service, to complete for each SaaS. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = [{}, { locale }] as const;
+---
+
+<Legal
+  title={m.terms_title(...text)}
+  description={m.terms_description({ name: site.name }, { locale })}
+  locale={locale}
+  path="/legal/terms"
+  sections={[
+    { title: m.terms_service_title(...text), body: m.terms_service_body(...text) },
+    { title: m.terms_payment_title(...text), body: m.terms_payment_body(...text) },
+    {
+      title: m.terms_contact_title(...text),
+      body: m.terms_contact_body({ email: site.supportEmail }, { locale }),
+    },
+  ]}
+/>

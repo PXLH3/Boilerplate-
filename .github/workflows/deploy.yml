@@ -1,0 +1,48 @@
+name: Deploy
+
+# Staging after each merge, once CI has passed. Production by hand, from the Actions tab.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TARGET: ${{ github.event_name == 'workflow_dispatch' && 'production' || 'staging' }}
+
+jobs:
+  deploy:
+    # Only main is deployed. The variable stays unset until the Cloudflare account is ready.
+    if: >-
+      vars.CLOUDFLARE_ACCOUNT_ID != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Approvals can be required for each environment in the settings of the repository.
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'production' || 'staging' }}
+    # One deployment at a time per environment, never cancelled halfway.
+    concurrency:
+      group: deploy-${{ github.event_name == 'workflow_dispatch' && 'production' || 'staging' }}
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The commit that CI has checked.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm i18n
+      # Creates what is missing and applies the migrations, before the code that needs them.
+      - run: pnpm provision "$TARGET"
+      - run: pnpm --filter "./apps/*" run deploy --mode "$TARGET"

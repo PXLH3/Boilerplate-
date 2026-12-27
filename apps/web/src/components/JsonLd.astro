@@ -1,0 +1,14 @@
+---
+/** Structured data for search engines, in the schema.org vocabulary. */
+interface Props {
+  data: Record<string, unknown>;
+}
+
+// "<" is escaped, so that a text can never close the script tag.
+const json = JSON.stringify({ "@context": "https://schema.org", ...Astro.props.data }).replaceAll(
+  "<",
+  "\\u003c",
+);
+---
+
+<script is:inline type="application/ld+json" set:html={json} />

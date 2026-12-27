@@ -1,0 +1,30 @@
+---
+import { type Locale, locales } from "@repo/config/site";
+import { m } from "@repo/i18n/messages";
+import { getPath } from "../lib/urls.ts";
+
+/** Links to the same page in each language, or to the home page when it is not translated. */
+interface Props {
+  locale: Locale;
+  path?: string | undefined;
+  translations: readonly Locale[];
+}
+
+const { locale, path = "/", translations } = Astro.props;
+---
+
+<nav aria-label={m.language_label({}, { locale })} class="flex gap-3 text-sm">
+  {
+    locales.map((language) => (
+      <a
+        href={getPath(translations.includes(language) ? path : "/", language)}
+        lang={language}
+        hreflang={language}
+        aria-current={language === locale ? "true" : undefined}
+        class:list={["py-2 hover:underline", language === locale && "font-semibold"]}
+      >
+        {m.language_name({}, { locale: language })}
+      </a>
+    ))
+  }
+</nav>

@@ -1,18 +1,26 @@
-# Secrets
-.env
-.env.*
+node_modules/
+dist/
+build/
+.astro/
+.cloudflare/
+.wrangler/
+coverage/
+.lighthouseci/
+*.log
+.DS_Store
+
+# Local settings of Claude Code
+.claude/settings.local.json
+
+# Generated from packages/i18n/messages
+packages/i18n/src/paraglide/
+
+# Secrets: only the example files are committed
+.dev.vars*
+!.dev.vars.example
+.env*
 !.env.example
 *.pem
 *.key
 *.p12
 *.pfx
-
-# Réglages locaux
-.claude/settings.local.json
-.DS_Store
-
-# Dépendances et builds
-node_modules/
-dist/
-build/
-*.log

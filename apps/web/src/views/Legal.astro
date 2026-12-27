@@ -1,0 +1,33 @@
+---
+import type { Locale } from "@repo/config/site";
+import { m } from "@repo/i18n/messages";
+import Base from "../layouts/Base.astro";
+
+/** Frame of a legal page, with the reminder that its text is only a template. */
+interface Props {
+  title: string;
+  description: string;
+  locale: Locale;
+  path: string;
+  sections: { title: string; body: string }[];
+}
+
+const { title, description, locale, path, sections } = Astro.props;
+---
+
+<Base title={title} description={description} locale={locale} path={path}>
+  <h1 class="text-4xl font-bold">{title}</h1>
+  <p class="mt-6 max-w-2xl rounded-md border border-destructive p-4 text-destructive">
+    {m.legal_warning({}, { locale })}
+  </p>
+  <div class="prose">
+    {
+      sections.map((section) => (
+        <section>
+          <h2>{section.title}</h2>
+          <p>{section.body}</p>
+        </section>
+      ))
+    }
+  </div>
+</Base>

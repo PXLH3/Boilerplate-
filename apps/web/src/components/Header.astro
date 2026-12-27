@@ -1,0 +1,36 @@
+---
+import { type Locale, site } from "@repo/config/site";
+import { m } from "@repo/i18n/messages";
+import { buttonVariants } from "@repo/ui/button";
+import { getAppUrl, getPath } from "../lib/urls.ts";
+
+/** Name of the site, main menu and links to the app. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<header class="border-b">
+  <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 p-4">
+    <a href={getPath("/", locale)} class="font-semibold">{site.name}</a>
+    <nav
+      aria-label={m.site_nav_label({}, { locale })}
+      class="flex flex-1 flex-wrap items-center gap-x-6 gap-y-2 text-sm"
+    >
+      <a class="py-2 hover:underline" href={getPath("/pricing", locale)}>
+        {m.site_nav_pricing({}, { locale })}
+      </a>
+      <a class="mr-auto py-2 hover:underline" href={getPath("/blog", locale)}>
+        {m.site_nav_blog({}, { locale })}
+      </a>
+      <a class="py-2 hover:underline" href={getAppUrl("/login", locale)}>
+        {m.site_nav_login({}, { locale })}
+      </a>
+      <a class={buttonVariants()} href={getAppUrl("/signup", locale)}>
+        {m.site_nav_signup({}, { locale })}
+      </a>
+    </nav>
+  </div>
+</header>

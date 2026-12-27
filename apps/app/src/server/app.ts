@@ -1,0 +1,83 @@
+import { createDatabase } from "@repo/db";
+import { csrf } from "hono/csrf";
+import { secureHeaders } from "hono/secure-headers";
+import { createAuth } from "./lib/auth.ts";
+import { ApiError } from "./lib/errors.ts";
+import { createRouter } from "./lib/router.ts";
+import { requireAccess, requireAdmin } from "./middleware/admin.ts";
+import { requireSession } from "./middleware/auth.ts";
+import { rateLimit } from "./middleware/rate-limit.ts";
+import { accountRoutes } from "./routes/account.ts";
+import { adminAuditLogRoutes } from "./routes/admin/audit-log.ts";
+import { adminCustomerRoutes } from "./routes/admin/customers.ts";
+import { adminKpiRoutes } from "./routes/admin/kpis.ts";
+import { adminTicketRoutes } from "./routes/admin/tickets.ts";
+import { adminWebhookRoutes } from "./routes/admin/webhooks.ts";
+import { authRoutes } from "./routes/auth.ts";
+import { billingRoutes } from "./routes/billing.ts";
+import { fileRoutes } from "./routes/files.ts";
+import { healthRoutes } from "./routes/health.ts";
+import { ticketRoutes } from "./routes/tickets.ts";
+import { webhookRoutes } from "./routes/webhooks.ts";
+
+const app = createRouter();
+
+// Answers hold private data, so no cache may keep them.
+app.use("/api/*", secureHeaders(), async (c, next) => {
+  const db = createDatabase(c.env.DB);
+  c.set("db", db);
+  c.set(
+    "auth",
+    createAuth({ env: c.env, db, waitUntil: (promise) => c.executionCtx.waitUntil(promise) }),
+  );
+  await next();
+  if (!c.res.headers.has("cache-control")) c.header("cache-control", "no-store");
+});
+
+// Stripe calls from its own servers: its signature replaces these two checks.
+app.use("/api/*", async (c, next) => {
+  if (c.req.path.startsWith("/api/webhooks/")) return next();
+  return csrf()(c, next);
+});
+app.use("/api/*", async (c, next) => {
+  if (c.req.path.startsWith("/api/webhooks/")) return next();
+  return rateLimit("API_RATE_LIMIT")(c, next);
+});
+
+// Both locks of the admin panel, for every admin route, present or future.
+app.use("/api/admin/*", requireAccess, requireSession, requireAdmin);
+
+const routes = app
+  .route("/api/health", healthRoutes)
+  .route("/api/auth", authRoutes)
+  .route("/api/account", accountRoutes)
+  .route("/api/billing", billingRoutes)
+  .route("/api/files", fileRoutes)
+  .route("/api/tickets", ticketRoutes)
+  .route("/api/webhooks", webhookRoutes)
+  .route("/api/admin/kpis", adminKpiRoutes)
+  .route("/api/admin/customers", adminCustomerRoutes)
+  .route("/api/admin/tickets", adminTicketRoutes)
+  .route("/api/admin/webhooks", adminWebhookRoutes)
+  .route("/api/admin/audit-log", adminAuditLogRoutes);
+
+app.notFound((c) => c.json({ code: "not_found" }, 404));
+
+/** Turns every error into a stable code. An unexpected one is logged and stays hidden. */
+app.onError((error, c) => {
+  if (error instanceof ApiError) return c.json({ code: error.code }, error.status);
+  // Refusals of Hono itself, such as a cross-site form or a malformed JSON body.
+  if ("getResponse" in error) {
+    const { status } = error as { status?: number };
+    return status === 403
+      ? c.json({ code: "auth.forbidden" }, 403)
+      : c.json({ code: "request.invalid" }, 400);
+  }
+  console.error(error);
+  return c.json({ code: "internal" }, 500);
+});
+
+export { app };
+
+/** Routes of the API, read by the typed client of the front end. */
+export type AppType = typeof routes;

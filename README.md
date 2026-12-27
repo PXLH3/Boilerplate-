@@ -1,0 +1,149 @@
+# SaaS Boilerplate for Cloudflare
+
+A boilerplate to launch SaaS and micro-SaaS products entirely on Cloudflare, with an AI agent managing the infrastructure through **a single MCP server**.
+
+It includes a public site, sign-in, organizations, payments, file storage, support tickets, transactional emails and an admin panel, in English and French.
+
+> **Status.** Everything runs in local, where the automated tests also run. No deployment to a real Cloudflare or Stripe account has been made yet: check staging carefully the first time.
+
+## Stack
+
+| Need                      | Choice                                                   |
+| ------------------------- | -------------------------------------------------------- |
+| Public site and blog      | Astro, built for SEO                                     |
+| Dashboard                 | React, Vite, Tailwind, components in the shadcn/ui style |
+| Admin panel               | KPIs, failed payments, customers, tickets and audit log  |
+| API                       | Hono on Cloudflare Workers                               |
+| Database                  | Cloudflare D1 with Drizzle                               |
+| File storage              | Cloudflare R2                                            |
+| Sign-in and organizations | Better Auth                                              |
+| Emails                    | Cloudflare Email Service (beta)                          |
+| Languages                 | English and French, with Paraglide                       |
+| Payments                  | Stripe                                                   |
+| Protection                | Cloudflare CDN, WAF, Turnstile and Access                |
+
+It is designed for both consumer and business products. Every user gets a personal organization, and teams can be shown or hidden for each SaaS.
+
+## Structure
+
+```
+apps/web          Public site
+apps/app          Dashboard, API and admin panel
+packages/config   Name, domain, plans and features
+packages/db       Database schema and migrations
+packages/i18n     English and French texts
+packages/ui       Shared components
+docs/             Architecture and generated API contract
+scripts/          Setup of a new SaaS
+```
+
+[`docs/architecture.md`](./docs/architecture.md) explains how the parts work together.
+
+## Run it in local
+
+You need Node.js 26, the version in `.node-version`, and pnpm 12. No Cloudflare or Stripe account is needed.
+
+```sh
+pnpm install
+cp apps/app/.dev.vars.example apps/app/.dev.vars
+```
+
+Set `BETTER_AUTH_SECRET` in `apps/app/.dev.vars` to the result of `openssl rand -base64 32`, then run `pnpm dev`.
+
+- Public site: http://localhost:4321
+- App: http://localhost:5173
+
+**Emails** are never sent outside production. They are stored in the R2 bucket, under `outbox/`. To confirm a signup, open the latest message in the local explorer that `pnpm dev` prints, and follow its link.
+
+**The admin panel** is at `/admin`, for users with the platform `admin` role. In local, give it to your account from `apps/app`:
+
+```sh
+pnpm cf d1 query 00000000-0000-4000-8000-000000000000 --local --sql "update user set role = 'admin' where email = 'you@example.com'"
+```
+
+### Commands
+
+| Command                                 | Use                                               |
+| --------------------------------------- | ------------------------------------------------- |
+| `pnpm dev`                              | Runs both apps and applies the local migrations   |
+| `pnpm check`                            | Lint, translations, types, tests and API contract |
+| `pnpm format`                           | Formats the code and fixes what can be            |
+| `pnpm openapi`                          | Regenerates `docs/generated/openapi.json`         |
+| `pnpm --filter @repo/db generate`       | Writes a migration after a schema change          |
+| `pnpm --filter @repo/app auth:generate` | Regenerates the sign-in tables                    |
+
+The quick checks run before every commit. CI runs them again, with Lighthouse and `pnpm audit`.
+
+## Start a new SaaS
+
+1. Set its identity, which asks for a name, a slug and a domain, then update the API contract:
+
+   ```sh
+   pnpm new-saas
+   pnpm openapi
+   ```
+
+2. Set the plans, the features and the activation action in `packages/config/src`.
+3. Replace the texts of the home page in `packages/i18n/messages`, the first blog post and the images of `apps/web/public` and `apps/app/public/icons`.
+4. **Complete the privacy policy and the terms**, and have them checked. The ones provided are placeholders.
+5. Replace the files card of the dashboard with your own feature.
+
+## Go live
+
+Do these steps for `staging`, then for `production`. Addresses are `staging.<domain>` and `app-staging.<domain>`, then `<domain>` and `app.<domain>`.
+
+An agent can do the Cloudflare steps with the MCP server. It must ask you before it touches production, secrets or DNS.
+
+1. **Domain.** Add it to your Cloudflare account. Enable Email Service on it for the sender address.
+2. **Turnstile.** Create a widget for the app address. Put its site key in `packages/config/src/site.ts`. Without both keys, sign-in is refused.
+3. **Access.** Create one self-hosted application that covers `/admin` and `/api/admin` on the app address, and allow only your email. Without it, the admin panel is refused.
+4. **Stripe.** Use test mode for staging and live mode for production.
+   - Create one product with two prices, in the currency of `site.ts`, with the lookup keys `pro_month` and `pro_year`.
+   - Enable the customer portal.
+   - Create a webhook to `https://<app address>/api/webhooks/stripe` with these events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`, `invoice.paid`, `invoice.voided` and `invoice.marked_uncollectible`.
+5. **Secrets.** Copy `apps/app/.dev.vars.example` to `apps/app/.dev.vars.staging` and fill in every value. Git ignores this file. Never reuse a secret between environments.
+6. **First deployment**, from your computer, signed in with `pnpm cf auth login` in `apps/app`:
+
+   ```sh
+   pnpm provision staging
+   pnpm --filter @repo/app run deploy --mode staging --secrets-file .dev.vars.staging
+   pnpm --filter @repo/web run deploy --mode staging
+   ```
+
+7. **Your admin account.** Sign up, then run the `update` query above with the ID of the remote database and without `--local`.
+
+### Next deployments
+
+In the settings of the GitHub repository, add the variable `CLOUDFLARE_ACCOUNT_ID` and the secret `CLOUDFLARE_API_TOKEN`. Give the token only the rights to edit Workers, D1, R2 and the routes of the domain.
+
+- **Staging** is deployed after each merge into `main`, once CI has passed.
+- **Production** is deployed by hand: Actions, Deploy, Run workflow. Add required reviewers to the `production` environment to ask for an approval.
+
+Both apply the pending migrations first, so a migration must keep working with the code that is still online.
+
+## The MCP server
+
+The server is declared in `.mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "cloudflare": {
+      "type": "http",
+      "url": "https://mcp.cloudflare.com/mcp"
+    }
+  }
+}
+```
+
+The [Cloudflare API MCP server](https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/) gives an agent access to the Cloudflare API, including Workers, D1, R2 and DNS. The first connection opens Cloudflare, where you sign in and choose the permissions to grant. Grant only what the agent needs.
+
+Stripe is the one exception: payments are outside Cloudflare, so its account and keys are set up separately.
+
+## Working with agents
+
+- [`CLAUDE.md`](./CLAUDE.md): the rules agents follow for architecture, scope, comments, tests, security and Git.
+- [`caveman.md`](./caveman.md): the short reply style agents use in chat.
+- `.claude/`: hooks that block forced pushes and skipped checks, ask before touching secrets or production, and regenerate the API contract when a route changes.
+
+Code, comments and docs in this repository are written in English. Only the product texts are translated.

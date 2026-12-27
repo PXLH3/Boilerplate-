@@ -1,0 +1,54 @@
+---
+import { render } from "astro:content";
+import { type Locale, site } from "@repo/config/site";
+import { formatDate } from "@repo/i18n/format";
+import { m } from "@repo/i18n/messages";
+import JsonLd from "../components/JsonLd.astro";
+import type { Post } from "../lib/blog.ts";
+import { getPath } from "../lib/urls.ts";
+import Base from "./Base.astro";
+
+/** Blog article, linked to its translations when they exist. */
+interface Props {
+  post: Post;
+  slug: string;
+  locale: Locale;
+  translations: Locale[];
+}
+
+const { post, slug, locale, translations } = Astro.props;
+const { title, description, publishedAt, updatedAt } = post.data;
+const { Content } = await render(post);
+const path = `/blog/${slug}`;
+---
+
+<Base
+  title={title}
+  description={description}
+  locale={locale}
+  path={path}
+  translations={translations}
+  type="article"
+>
+  <JsonLd
+    slot="head"
+    data={{
+      "@type": "BlogPosting",
+      headline: title,
+      description,
+      inLanguage: locale,
+      datePublished: publishedAt.toISOString(),
+      dateModified: (updatedAt ?? publishedAt).toISOString(),
+      mainEntityOfPage: new URL(getPath(path, locale), Astro.site).href,
+      author: { "@type": "Organization", name: site.name },
+    }}
+  />
+  <article>
+    <a class="text-sm underline" href={getPath("/blog", locale)}>{m.blog_back({}, { locale })}</a>
+    <h1 class="mt-6 text-4xl font-bold text-balance">{title}</h1>
+    <p class="mt-3 text-muted-foreground">
+      <time datetime={publishedAt.toISOString()}>{formatDate(publishedAt, locale)}</time>
+    </p>
+    <div class="prose mt-8"><Content /></div>
+  </article>
+</Base>

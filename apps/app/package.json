@@ -1,0 +1,46 @@
+{
+  "name": "@repo/app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm db:migrate:local && cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "test": "vitest run",
+    "typecheck": "cf workers types && tsc",
+    "auth:generate": "auth generate --config ./better-auth.config.ts --output ../../packages/db/src/schema/auth.ts --yes",
+    "db:migrate:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local --dir ../../packages/db/migrations"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "^1.7.0",
+    "@repo/config": "workspace:*",
+    "@repo/db": "workspace:*",
+    "@repo/i18n": "workspace:*",
+    "@repo/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.10",
+    "better-auth": "^1.7.32",
+    "drizzle-orm": "catalog:",
+    "hono": "^5.0.6",
+    "jose": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5",
+    "stripe": "^23.4.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.32",
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@tailwindcss/vite": "catalog:",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "auth": "^1.7.32",
+    "cf": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

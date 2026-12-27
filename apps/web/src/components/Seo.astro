@@ -1,0 +1,49 @@
+---
+import { defaultLocale, type Locale, site } from "@repo/config/site";
+import { getPath, isIndexable } from "../lib/urls.ts";
+
+/** Tags that search engines and social networks read: title, canonical and other languages. */
+interface Props {
+  title: string;
+  description: string;
+  locale: Locale;
+  /** Path without its language, such as `/pricing`. Leave it out for a page not to index. */
+  path?: string | undefined;
+  /** Languages in which the page exists. */
+  translations: readonly Locale[];
+  type?: "website" | "article" | undefined;
+}
+
+const { title, description, locale, path, translations, type = "website" } = Astro.props;
+const getUrl = (language: Locale) => new URL(getPath(path ?? "/", language), Astro.site).href;
+const canonical = getUrl(locale);
+const image = new URL("/og-default.png", Astro.site).href;
+const isTranslated = translations.length > 1;
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+{(!isIndexable || !path) && <meta name="robots" content="noindex" />}
+{
+  path && (
+    <>
+      <link rel="canonical" href={canonical} />
+      {isTranslated && (
+        <>
+          {translations.map((language) => (
+            <link rel="alternate" hreflang={language} href={getUrl(language)} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={getUrl(defaultLocale)} />
+        </>
+      )}
+      <meta property="og:url" content={canonical} />
+    </>
+  )
+}
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={site.name} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={image} />
+<meta property="og:locale" content={locale} />
+<meta name="twitter:card" content="summary_large_image" />

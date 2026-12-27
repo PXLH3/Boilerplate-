@@ -1,0 +1,63 @@
+---
+import { type Locale, site } from "@repo/config/site";
+import { m } from "@repo/i18n/messages";
+import { buttonVariants } from "@repo/ui/button";
+import JsonLd from "../components/JsonLd.astro";
+import Base from "../layouts/Base.astro";
+import { getAppUrl, getPath } from "../lib/urls.ts";
+
+/** Home page. Its texts are examples to replace for each SaaS. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = [{}, { locale }] as const;
+const features = [
+  { title: m.home_feature_files_title(...text), body: m.home_feature_files_body(...text) },
+  { title: m.home_feature_team_title(...text), body: m.home_feature_team_body(...text) },
+  { title: m.home_feature_support_title(...text), body: m.home_feature_support_body(...text) },
+];
+---
+
+<Base
+  title={m.home_title({ name: site.name }, { locale })}
+  description={m.home_description(...text)}
+  locale={locale}
+  path="/"
+>
+  <JsonLd
+    slot="head"
+    data={{ "@type": "Organization", name: site.name, url: Astro.site?.href, email: site.supportEmail }}
+  />
+  <section class="py-12">
+    <h1 class="max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+      {m.home_heading(...text)}
+    </h1>
+    <p class="mt-6 max-w-2xl text-lg text-muted-foreground">{m.home_intro(...text)}</p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a class={buttonVariants({ size: "lg" })} href={getAppUrl("/signup", locale)}>
+        {m.home_cta(...text)}
+      </a>
+      <a
+        class={buttonVariants({ size: "lg", variant: "outline" })}
+        href={getPath("/pricing", locale)}
+      >
+        {m.home_cta_secondary(...text)}
+      </a>
+    </div>
+  </section>
+  <section class="py-12">
+    <h2 class="text-2xl font-semibold">{m.home_features_heading(...text)}</h2>
+    <ul class="mt-6 grid gap-6 md:grid-cols-3">
+      {
+        features.map(({ title, body }) => (
+          <li class="rounded-lg border p-6">
+            <h3 class="font-semibold">{title}</h3>
+            <p class="mt-2 text-muted-foreground">{body}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>

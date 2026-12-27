@@ -1,0 +1,59 @@
+import { m } from "@repo/i18n/messages";
+import type { ErrorCode } from "../../server/lib/errors.ts";
+import { ApiRequestError } from "./api.ts";
+import { AuthRequestError } from "./auth.ts";
+
+/** Message of each API error. A code added on the server does not compile until it is here. */
+const apiMessages: Record<ErrorCode, () => string> = {
+  "account.owns_team": m.error_owns_team,
+  "account.wrong_password": m.error_wrong_password,
+  "admin.access_required": m.error_access_required,
+  "auth.forbidden": m.error_forbidden,
+  "auth.unauthorized": m.error_unauthorized,
+  "billing.already_subscribed": m.error_already_subscribed,
+  "billing.no_customer": m.error_no_customer,
+  "billing.not_configured": m.error_billing_not_configured,
+  "file.quota_exceeded": m.error_quota_exceeded,
+  "file.too_large": m.error_file_too_large,
+  "impersonation.forbidden": m.error_impersonation,
+  internal: m.error_unknown,
+  not_found: m.error_not_found,
+  rate_limited: m.error_rate_limited,
+  "request.invalid": m.error_invalid_request,
+  "ticket.closed": m.error_ticket_closed,
+  "turnstile.failed": m.error_turnstile,
+  "webhook.in_progress": m.error_webhook_in_progress,
+  "webhook.invalid_signature": m.error_unknown,
+  "webhook.processing_failed": m.error_webhook_failed,
+};
+
+/** Message of the Better Auth errors that a user can meet. The others show a general message. */
+const authMessages: Record<string, () => string> = {
+  ...apiMessages,
+  BANNED_USER: m.error_banned,
+  EMAIL_NOT_VERIFIED: m.error_email_not_verified,
+  INVALID_EMAIL: m.error_invalid_request,
+  INVALID_EMAIL_OR_PASSWORD: m.error_invalid_credentials,
+  INVALID_PASSWORD: m.error_wrong_password,
+  INVALID_TOKEN: m.reset_invalid,
+  INVITATION_NOT_FOUND: m.invitation_missing,
+  PASSWORD_TOO_LONG: m.error_password_length,
+  PASSWORD_TOO_SHORT: m.error_password_length,
+  SESSION_EXPIRED: m.error_unauthorized,
+  TOKEN_EXPIRED: m.reset_invalid,
+  USER_IS_ALREADY_A_MEMBER_OF_THIS_ORGANIZATION: m.error_already_member,
+  USER_IS_ALREADY_INVITED_TO_THIS_ORGANIZATION: m.error_already_invited,
+  VALIDATION_ERROR: m.error_invalid_request,
+  YOU_ARE_NOT_THE_RECIPIENT_OF_THE_INVITATION: m.invitation_missing,
+  YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER: m.error_only_owner,
+  YOU_CANNOT_LEAVE_THE_ORGANIZATION_WITHOUT_AN_OWNER: m.error_only_owner,
+};
+
+/** Translates any error caught by the interface. */
+export function getErrorMessage(error: unknown): string {
+  if (error instanceof ApiRequestError) return apiMessages[error.code]();
+  if (error instanceof AuthRequestError) return (authMessages[error.code] ?? m.error_unknown)();
+  // `fetch` throws a TypeError when the server cannot be reached.
+  if (error instanceof TypeError) return m.error_network();
+  return m.error_unknown();
+}

@@ -1,0 +1,37 @@
+{
+  "name": "saas-boilerplate",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "prepare": "lefthook install",
+    "dev": "pnpm i18n && pnpm --parallel --filter './apps/*' dev",
+    "build": "pnpm i18n && pnpm --filter './apps/*' build",
+    "test": "pnpm i18n && vitest run && pnpm --filter @repo/app test",
+    "typecheck": "pnpm i18n && tsc -p scripts && pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "i18n": "pnpm --filter @repo/i18n compile",
+    "i18n:check": "node scripts/check-translations.ts",
+    "openapi": "pnpm i18n && node scripts/generate-openapi.ts",
+    "openapi:check": "pnpm i18n && node scripts/generate-openapi.ts --check",
+    "secrets:check": "secretlint --secretlintignore .gitignore \"**/*\"",
+    "check": "pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm test && pnpm openapi:check",
+    "new-saas": "node scripts/new-saas.ts",
+    "provision": "node scripts/provision.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@repo/config": "workspace:*",
+    "@repo/db": "workspace:*",
+    "@types/node": "catalog:",
+    "lefthook": "^2.3.3",
+    "secretlint": "^15.2.0",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}

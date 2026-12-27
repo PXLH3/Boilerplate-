@@ -1,0 +1,43 @@
+---
+import { type Locale, site } from "@repo/config/site";
+import { formatDate } from "@repo/i18n/format";
+import { m } from "@repo/i18n/messages";
+import Base from "../layouts/Base.astro";
+import { getPosts, parsePostId } from "../lib/blog.ts";
+import { getPath } from "../lib/urls.ts";
+
+/** Articles of one language, newest first. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const posts = await getPosts(locale);
+---
+
+<Base
+  title={m.blog_title({ name: site.name }, { locale })}
+  description={m.blog_description({ name: site.name }, { locale })}
+  locale={locale}
+  path="/blog"
+>
+  <h1 class="text-4xl font-bold">{m.blog_heading({}, { locale })}</h1>
+  {posts.length === 0 && <p class="mt-6">{m.blog_empty({}, { locale })}</p>}
+  <ul class="mt-8 space-y-8">
+    {
+      posts.map(({ id, data }) => (
+        <li>
+          <h2 class="text-xl font-semibold">
+            <a class="hover:underline" href={getPath(`/blog/${parsePostId(id).slug}`, locale)}>
+              {data.title}
+            </a>
+          </h2>
+          <time class="text-sm text-muted-foreground" datetime={data.publishedAt.toISOString()}>
+            {formatDate(data.publishedAt, locale)}
+          </time>
+          <p class="mt-2">{data.description}</p>
+        </li>
+      ))
+    }
+  </ul>
+</Base>
