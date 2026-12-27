@@ -1,20 +1,26 @@
 import { createDatabase } from "@repo/db";
+import { errorLog } from "@repo/db/schema";
 import { csrf } from "hono/csrf";
+import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import { createAuth } from "./lib/auth.ts";
 import { ApiError } from "./lib/errors.ts";
 import { createRouter } from "./lib/router.ts";
-import { requireAccess, requireAdmin } from "./middleware/admin.ts";
+import { requireAccess, requireAdmin, requireAdminCode } from "./middleware/admin.ts";
 import { requireSession } from "./middleware/auth.ts";
 import { rateLimit } from "./middleware/rate-limit.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { adminAuditLogRoutes } from "./routes/admin/audit-log.ts";
 import { adminCustomerRoutes } from "./routes/admin/customers.ts";
+import { adminExperimentRoutes } from "./routes/admin/experiments.ts";
 import { adminKpiRoutes } from "./routes/admin/kpis.ts";
+import { adminSystemRoutes } from "./routes/admin/system.ts";
 import { adminTicketRoutes } from "./routes/admin/tickets.ts";
+import { adminVerificationRoutes } from "./routes/admin/verification.ts";
 import { adminWebhookRoutes } from "./routes/admin/webhooks.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { billingRoutes } from "./routes/billing.ts";
+import { experimentRoutes } from "./routes/experiments.ts";
 import { fileRoutes } from "./routes/files.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { ticketRoutes } from "./routes/tickets.ts";
@@ -35,8 +41,12 @@ app.use("/api/*", secureHeaders(), async (c, next) => {
 });
 
 // Stripe calls from its own servers: its signature replaces these two checks.
+// The public site calls the A/B test from another origin: its routes check that origin.
 app.use("/api/*", async (c, next) => {
-  if (c.req.path.startsWith("/api/webhooks/")) return next();
+  const isExempt = ["/api/webhooks/", "/api/experiments/"].some((path) =>
+    c.req.path.startsWith(path),
+  );
+  if (isExempt) return next();
   return csrf()(c, next);
 });
 app.use("/api/*", async (c, next) => {
@@ -44,8 +54,8 @@ app.use("/api/*", async (c, next) => {
   return rateLimit("API_RATE_LIMIT")(c, next);
 });
 
-// Both locks of the admin panel, for every admin route, present or future.
-app.use("/api/admin/*", requireAccess, requireSession, requireAdmin);
+// Every lock of the admin panel, for every admin route, present or future.
+app.use("/api/admin/*", requireAccess, requireSession, requireAdmin, requireAdminCode);
 
 const routes = app
   .route("/api/health", healthRoutes)
@@ -55,6 +65,10 @@ const routes = app
   .route("/api/files", fileRoutes)
   .route("/api/tickets", ticketRoutes)
   .route("/api/webhooks", webhookRoutes)
+  .route("/api/experiments", experimentRoutes)
+  .route("/api/admin/verification", adminVerificationRoutes)
+  .route("/api/admin", adminSystemRoutes)
+  .route("/api/admin/experiments", adminExperimentRoutes)
   .route("/api/admin/kpis", adminKpiRoutes)
   .route("/api/admin/customers", adminCustomerRoutes)
   .route("/api/admin/tickets", adminTicketRoutes)
@@ -74,6 +88,12 @@ app.onError((error, c) => {
       : c.json({ code: "request.invalid" }, 400);
   }
   console.error(error);
+  c.executionCtx.waitUntil(
+    createDatabase(c.env.DB)
+      .insert(errorLog)
+      .values({ method: c.req.method, route: routePath(c, -1), name: error.name })
+      .catch((failure) => console.error("The error was not saved", failure)),
+  );
   return c.json({ code: "internal" }, 500);
 });
 

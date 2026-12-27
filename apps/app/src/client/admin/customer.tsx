@@ -222,8 +222,10 @@ function Sessions({ sessions }: { sessions: Customer["sessions"] }) {
           <tbody>
             {sessions.map((session) => (
               <tr key={session.id}>
-                <Td className="break-words">{session.userAgent}</Td>
-                <Td>{formatDateTime(session.createdAt, getLocale())}</Td>
+                <Td label={m.customer_device()} className="break-words">
+                  {session.userAgent}
+                </Td>
+                <Td label={m.common_date()}>{formatDateTime(session.createdAt, getLocale())}</Td>
               </tr>
             ))}
           </tbody>

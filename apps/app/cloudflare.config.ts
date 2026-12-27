@@ -50,6 +50,8 @@ export default defineConfig(({ mode }) => {
         TURNSTILE_SECRET_KEY: bindings.secret(),
         ACCESS_TEAM_DOMAIN: bindings.secret(),
         ACCESS_AUD: bindings.secret(),
+        // Addresses allowed in the admin panel, separated by commas.
+        ADMIN_EMAILS: bindings.secret(),
       },
     },
   };

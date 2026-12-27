@@ -16,3 +16,7 @@ TURNSTILE_SECRET_KEY=
 # Team domain, such as my-team.cloudflareaccess.com, and audience tag of the Access application.
 ACCESS_TEAM_DOMAIN=
 ACCESS_AUD=
+
+# Addresses allowed in the admin panel, separated by commas. Empty: nobody can open it.
+# The account must be confirmed. It gets the admin role at its next sign-in.
+ADMIN_EMAILS=

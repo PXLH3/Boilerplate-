@@ -27,6 +27,9 @@ const actionNames: Record<AuditAction, () => string> = {
   "ticket.close": m.audit_ticket_close,
   "ticket.reopen": m.audit_ticket_reopen,
   "webhook.retry": m.audit_webhook_retry,
+  "admin.sign_in": m.audit_admin_sign_in,
+  "experiment.start": m.audit_experiment_start,
+  "experiment.stop": m.audit_experiment_stop,
 };
 
 /** Number of rows in a full page of the API. A shorter page is the last one. */
@@ -61,11 +64,17 @@ export function AuditLogPage() {
           <tbody>
             {entries.map((entry) => (
               <tr key={entry.id}>
-                <Td>{formatDateTime(entry.createdAt, getLocale())}</Td>
-                <Td>{entry.actorEmail ?? m.admin_ticket_deleted_customer()}</Td>
-                <Td>{actionNames[entry.action]()}</Td>
-                <Td className="break-all">{entry.targetId}</Td>
-                <Td>{entry.details && Object.values(entry.details).join(" · ")}</Td>
+                <Td label={m.common_date()}>{formatDateTime(entry.createdAt, getLocale())}</Td>
+                <Td label={m.audit_actor()}>
+                  {entry.actorEmail ?? m.admin_ticket_deleted_customer()}
+                </Td>
+                <Td label={m.audit_action()}>{actionNames[entry.action]()}</Td>
+                <Td label={m.audit_target()} className="break-all">
+                  {entry.targetId}
+                </Td>
+                <Td label={m.audit_details()}>
+                  {entry.details && Object.values(entry.details).join(" · ")}
+                </Td>
               </tr>
             ))}
           </tbody>

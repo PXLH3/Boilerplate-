@@ -82,9 +82,11 @@ function FilesCard() {
                 <tbody>
                   {data.files.map((file) => (
                     <tr key={file.id}>
-                      <Td className="break-all">{file.name}</Td>
-                      <Td>{formatBytes(file.size, locale)}</Td>
-                      <Td>{formatDate(file.createdAt, locale)}</Td>
+                      <Td label={m.common_name()} className="break-all">
+                        {file.name}
+                      </Td>
+                      <Td label={m.files_size()}>{formatBytes(file.size, locale)}</Td>
+                      <Td label={m.common_date()}>{formatDate(file.createdAt, locale)}</Td>
                       <Td className="flex justify-end gap-1">
                         <a
                           className={buttonVariants({ variant: "ghost", size: "sm" })}

@@ -1,4 +1,6 @@
 import { type Locale, site } from "@repo/config/site";
+import { createDatabase } from "@repo/db";
+import { type EmailStatus, emailLog } from "@repo/db/schema";
 import { m } from "@repo/i18n/messages";
 
 /** Content of an email, already translated. */
@@ -44,13 +46,31 @@ export function renderEmail({ locale, subject, paragraphs, action }: EmailConten
 
 /**
  * Sends an email in production. Elsewhere it sends nothing and stores the message in R2 under
- * `outbox/`, where a developer or a test can read it. Throws when the email service refuses it.
+ * `outbox/`, where a developer or a test can read it. Every attempt is written to `email_log`.
+ * Throws when the email service refuses it.
  */
 export async function sendEmail(env: Env, to: string, message: EmailMessage): Promise<void> {
+  // A broken log must neither stop an email nor make a sent one look failed.
+  const log = async (status: EmailStatus) => {
+    try {
+      await createDatabase(env.DB)
+        .insert(emailLog)
+        .values({ recipient: to.toLowerCase(), subject: message.subject, status });
+    } catch (error) {
+      console.error("The email was not logged", error);
+    }
+  };
   if (env.ENVIRONMENT !== "production") {
     const key = `outbox/${new Date().toISOString()}-${crypto.randomUUID()}.json`;
     await env.FILES.put(key, JSON.stringify({ to, ...message }, null, 2));
+    await log("stored");
     return;
   }
-  await env.EMAIL.send({ from: { name: site.name, email: site.senderEmail }, to, ...message });
+  try {
+    await env.EMAIL.send({ from: { name: site.name, email: site.senderEmail }, to, ...message });
+  } catch (error) {
+    await log("failed");
+    throw error;
+  }
+  await log("sent");
 }

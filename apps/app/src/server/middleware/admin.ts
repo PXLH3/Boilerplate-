@@ -1,5 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import { createRemoteJWKSet, type JWTVerifyGetKey, jwtVerify } from "jose";
+import { isAdmin } from "../lib/admin.ts";
+import { isVerified } from "../lib/admin-code.ts";
 import { ApiError } from "../lib/errors.ts";
 import type { AppEnv } from "../lib/router.ts";
 
@@ -39,8 +41,17 @@ export const requireAccess = createMiddleware<AppEnv>(async (c, next) => {
   await next();
 });
 
-/** Second lock: the platform `admin` role, unrelated to organization roles. Runs after `requireSession`. */
+/** Second lock: an address of `ADMIN_EMAILS` with the platform role. Runs after `requireSession`. */
 export const requireAdmin = createMiddleware<AppEnv>(async (c, next) => {
-  if (c.var.user.role !== "admin") throw new ApiError(403, "auth.forbidden");
+  if (!isAdmin(c.env, c.var.user)) throw new ApiError(403, "auth.forbidden");
+  await next();
+});
+
+/** Last lock: the code sent by email. Only the routes that send and check it stay open. */
+export const requireAdminCode = createMiddleware<AppEnv>(async (c, next) => {
+  const isCodeRoute = c.req.path.startsWith("/api/admin/verification");
+  if (!isCodeRoute && !(await isVerified(c.var.db, c.var.session.id))) {
+    throw new ApiError(403, "admin.code_required");
+  }
   await next();
 });

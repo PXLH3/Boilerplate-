@@ -1,7 +1,22 @@
-import { createDatabase } from "@repo/db";
+import { createDatabase, type Database } from "@repo/db";
+import { emailLog, errorLog } from "@repo/db/schema";
+import { lt } from "drizzle-orm";
 import { saveDailyKpis } from "./lib/metrics.ts";
 
-/** Daily job: saves the KPIs of the day before. */
+const dayMs = 24 * 60 * 60 * 1000;
+
+/** Deletes the logs that are too old: emails after 90 days, errors after 30. */
+export async function purgeLogs(db: Database, now: Date): Promise<void> {
+  await db.batch([
+    db.delete(emailLog).where(lt(emailLog.createdAt, new Date(now.getTime() - 90 * dayMs))),
+    db.delete(errorLog).where(lt(errorLog.createdAt, new Date(now.getTime() - 30 * dayMs))),
+  ]);
+}
+
+/** Daily job: saves the KPIs of the day before and purges the old logs. */
 export async function handleScheduled(controller: ScheduledController, env: Env): Promise<void> {
-  await saveDailyKpis(createDatabase(env.DB), new Date(controller.scheduledTime));
+  const db = createDatabase(env.DB);
+  const now = new Date(controller.scheduledTime);
+  await saveDailyKpis(db, now);
+  await purgeLogs(db, now);
 }

@@ -77,11 +77,11 @@ export function TeamPage() {
                 <tbody>
                   {members.map((member) => (
                     <tr key={member.id}>
-                      <Td>
+                      <Td label={m.team_members()}>
                         {member.user.name}
                         <span className="block text-muted-foreground">{member.user.email}</span>
                       </Td>
-                      <Td>
+                      <Td label={m.team_role()}>
                         {canManage && member.userId !== ownId ? (
                           <Select
                             aria-label={m.team_role()}

@@ -90,16 +90,16 @@ export function CustomersPage() {
           <tbody>
             {rows.map((customer) => (
               <tr key={customer.id}>
-                <Td>
+                <Td label={m.common_name()}>
                   <Link className="font-medium underline" to={`/admin/customers/${customer.id}`}>
                     {customer.name}
                   </Link>
                   <span className="block text-muted-foreground">{customer.email}</span>
                 </Td>
-                <Td>
+                <Td label={m.common_status()}>
                   <CustomerBadges customer={customer} />
                 </Td>
-                <Td>{formatDate(customer.createdAt, getLocale())}</Td>
+                <Td label={m.customers_created()}>{formatDate(customer.createdAt, getLocale())}</Td>
               </tr>
             ))}
           </tbody>

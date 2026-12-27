@@ -12,11 +12,12 @@ import * as schema from "@repo/db/schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin, organization } from "better-auth/plugins";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { invitationEmail } from "../emails/invitation.ts";
 import { resetPasswordEmail } from "../emails/reset-password.ts";
 import { verifyEmail } from "../emails/verify-email.ts";
+import { getAdminEmails } from "./admin.ts";
 import { sendEmail } from "./email.ts";
 
 interface AuthContext {
@@ -76,6 +77,22 @@ export async function getDefaultOrganizationId(db: Database, userId: string): Pr
   return ensurePersonalOrganization(db, user);
 }
 
+/** Gives the platform `admin` role to a confirmed address of `ADMIN_EMAILS` when it signs in. */
+async function grantAdminRole(env: Env, db: Database, userId: string): Promise<void> {
+  const emails = getAdminEmails(env);
+  if (emails.length === 0) return;
+  await db
+    .update(schema.user)
+    .set({ role: "admin" })
+    .where(
+      and(
+        eq(schema.user.id, userId),
+        eq(schema.user.emailVerified, true),
+        inArray(sql`lower(${schema.user.email})`, emails),
+      ),
+    );
+}
+
 /**
  * Configures Better Auth: email and password, organizations and the platform `admin` role.
  * Created for each request, because the bindings only exist during a request.
@@ -131,12 +148,15 @@ export function createAuth({ env, db, waitUntil }: AuthContext) {
       },
       session: {
         create: {
-          before: async (session) => ({
-            data: {
-              ...session,
-              activeOrganizationId: await getDefaultOrganizationId(db, session.userId),
-            },
-          }),
+          before: async (session) => {
+            await grantAdminRole(env, db, session.userId);
+            return {
+              data: {
+                ...session,
+                activeOrganizationId: await getDefaultOrganizationId(db, session.userId),
+              },
+            };
+          },
         },
       },
     },

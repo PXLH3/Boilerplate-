@@ -46,9 +46,13 @@ The browser uploads to the API, which checks the size and the quota, writes the 
 
 ## Admin panel
 
-It is a separate chunk of the dashboard, loaded only on `/admin`. Cloudflare Access protects the paths, the API checks the Access token again, then the platform role. Each action writes to `audit_log`. The admin routes of Better Auth are closed because they would bypass this log.
+It is a separate chunk of the dashboard, loaded only on `/admin`. Cloudflare Access protects the paths, the API checks the Access token again, then `ADMIN_EMAILS` with the platform role, then the code emailed to this session. Each action writes to `audit_log`. The admin routes of Better Auth are closed because they would bypass this log.
 
 An impersonation is a session of one hour at most, marked with the ID of the admin. The server refuses sensitive actions during it.
+
+## A/B test
+
+The home page of the public site asks `/api/experiments/home` for the running test, from its own origin. The API identifies the visitor with a keyed hash, so no cookie is needed, and counts one view and one click each. Stopping a test keeps the totals and deletes the visitors. A winning version is copied by hand into `packages/i18n`.
 
 ## Personal data
 

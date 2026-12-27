@@ -20,6 +20,7 @@ export default defineConfig(async () => {
             TURNSTILE_SECRET_KEY: "turnstile-test-key",
             ACCESS_TEAM_DOMAIN: "team.cloudflareaccess.com",
             ACCESS_AUD: "test-audience",
+            ADMIN_EMAILS: "",
           },
         },
       }),

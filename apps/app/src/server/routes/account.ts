@@ -4,6 +4,7 @@ import { locales } from "@repo/config/site";
 import {
   account,
   billingCustomer,
+  emailLog,
   file,
   freeAccess,
   invitation,
@@ -17,6 +18,7 @@ import {
 } from "@repo/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import { getActivePlan } from "../lib/access.ts";
+import { isAdmin } from "../lib/admin.ts";
 import { auditEntry } from "../lib/audit.ts";
 import { getUserLocale } from "../lib/auth.ts";
 import { ApiError } from "../lib/errors.ts";
@@ -59,10 +61,16 @@ export const accountRoutes = createRouter()
           .where(eq(organization.id, membership.organizationId)),
         getActivePlan(db, membership.organizationId),
       ]);
-      const { id, name, email, role } = c.var.user;
+      const { id, name, email } = c.var.user;
       return c.json(
         {
-          user: { id, name, email, locale: getUserLocale(c.var.user), isAdmin: role === "admin" },
+          user: {
+            id,
+            name,
+            email,
+            locale: getUserLocale(c.var.user),
+            isAdmin: isAdmin(c.env, c.var.user),
+          },
           organization: {
             id: membership.organizationId,
             name: active?.name ?? "",
@@ -109,6 +117,7 @@ export const accountRoutes = createRouter()
         files,
         tickets,
         messages,
+        emails,
       ] = await db.batch([
         db
           .select({
@@ -157,6 +166,7 @@ export const accountRoutes = createRouter()
           .select()
           .from(ticketMessage)
           .where(and(eq(ticketMessage.authorId, userId), eq(ticketMessage.fromSupport, false))),
+        db.select().from(emailLog).where(eq(emailLog.recipient, c.var.user.email.toLowerCase())),
       ]);
       c.header("content-disposition", 'attachment; filename="account-export.json"');
       return c.json(
@@ -170,6 +180,7 @@ export const accountRoutes = createRouter()
           files,
           tickets,
           messages,
+          emails,
         },
         200,
       );
@@ -213,6 +224,7 @@ export const accountRoutes = createRouter()
         db.delete(organization).where(inArray(organization.id, ownedIds)),
         db.delete(invitation).where(eq(invitation.email, email)),
         db.delete(user).where(eq(user.id, userId)),
+        db.delete(emailLog).where(eq(emailLog.recipient, email.toLowerCase())),
       ]);
       return c.json({ ok: true as const }, 200);
     },

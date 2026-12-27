@@ -10,27 +10,48 @@ interface Props {
 }
 
 const { locale } = Astro.props;
+const links = [
+  { href: getPath("/pricing", locale), label: m.site_nav_pricing({}, { locale }) },
+  { href: getPath("/blog", locale), label: m.site_nav_blog({}, { locale }) },
+  { href: getAppUrl("/login", locale), label: m.site_nav_login({}, { locale }) },
+];
+const signup = { href: getAppUrl("/signup", locale), label: m.site_nav_signup({}, { locale }) };
 ---
 
 <header class="border-b">
   <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 p-4">
-    <a href={getPath("/", locale)} class="font-semibold">{site.name}</a>
+    <a href={getPath("/", locale)} class="mr-auto font-semibold md:mr-0">{site.name}</a>
     <nav
       aria-label={m.site_nav_label({}, { locale })}
-      class="flex flex-1 flex-wrap items-center gap-x-6 gap-y-2 text-sm"
+      class="hidden flex-1 items-center gap-x-6 text-sm md:flex"
     >
-      <a class="py-2 hover:underline" href={getPath("/pricing", locale)}>
-        {m.site_nav_pricing({}, { locale })}
-      </a>
-      <a class="mr-auto py-2 hover:underline" href={getPath("/blog", locale)}>
-        {m.site_nav_blog({}, { locale })}
-      </a>
-      <a class="py-2 hover:underline" href={getAppUrl("/login", locale)}>
-        {m.site_nav_login({}, { locale })}
-      </a>
-      <a class={buttonVariants()} href={getAppUrl("/signup", locale)}>
-        {m.site_nav_signup({}, { locale })}
-      </a>
+      {
+        links.map(({ href, label }, index) => (
+          <a class:list={["py-2 hover:underline", index === 1 && "mr-auto"]} href={href}>
+            {label}
+          </a>
+        ))
+      }
+      <a class={buttonVariants()} href={signup.href}>{signup.label}</a>
     </nav>
+    {/* A phone folds the menu. `details` opens it without any script. */}
+    <details class="open:w-full md:hidden">
+      <summary class:list={[buttonVariants({ variant: "outline" }), "ml-auto flex! w-fit cursor-pointer list-none"]}>
+        {m.nav_menu({}, { locale })}
+      </summary>
+      <nav
+        aria-label={m.site_nav_label({}, { locale })}
+        class="mt-2 flex flex-col gap-1 text-sm"
+      >
+        {
+          links.map(({ href, label }) => (
+            <a class="py-3 hover:underline" href={href}>
+              {label}
+            </a>
+          ))
+        }
+        <a class={buttonVariants()} href={signup.href}>{signup.label}</a>
+      </nav>
+    </details>
   </div>
 </header>

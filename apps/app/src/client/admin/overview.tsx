@@ -102,9 +102,11 @@ function FailedPayments({ payments }: { payments: Kpis["failedPayments"] }) {
           <tbody>
             {payments.map((payment) => (
               <tr key={payment.id}>
-                <Td>{payment.organizationName}</Td>
-                <Td>{formatMoney(payment.amount, payment.currency, locale)}</Td>
-                <Td>{formatDate(payment.failedAt, locale)}</Td>
+                <Td label={m.nav_organization()}>{payment.organizationName}</Td>
+                <Td label={m.failed_payments_amount()}>
+                  {formatMoney(payment.amount, payment.currency, locale)}
+                </Td>
+                <Td label={m.common_date()}>{formatDate(payment.failedAt, locale)}</Td>
                 <Td className="text-right">
                   {payment.stripeCustomerId && (
                     <a
@@ -165,12 +167,16 @@ function Webhooks() {
               <tbody>
                 {rows.map((event) => (
                   <tr key={event.id}>
-                    <Td className="break-all">{event.type}</Td>
-                    <Td>
+                    <Td label={m.webhooks_event()} className="break-all">
+                      {event.type}
+                    </Td>
+                    <Td label={m.common_status()}>
                       <Badge>{webhookStatusNames[event.status]()}</Badge>
                     </Td>
-                    <Td className="break-words">{event.error}</Td>
-                    <Td>{formatDateTime(event.updatedAt, getLocale())}</Td>
+                    <Td label={m.webhooks_error()} className="break-words">
+                      {event.error}
+                    </Td>
+                    <Td label={m.common_date()}>{formatDateTime(event.updatedAt, getLocale())}</Td>
                     <Td className="text-right">
                       <Button
                         variant="outline"
@@ -215,12 +221,12 @@ function History({ days }: { days: Kpis["history"] }) {
           <tbody className="tabular-nums">
             {days.map((day) => (
               <tr key={day.date}>
-                <Td>{day.date}</Td>
-                <Td>{formatMoney(day.mrr, site.currency, locale)}</Td>
-                <Td>{day.subscribers}</Td>
-                <Td>{day.canceled}</Td>
-                <Td>{day.signups}</Td>
-                <Td>{day.activated}</Td>
+                <Td label={m.common_date()}>{day.date}</Td>
+                <Td label={m.kpi_mrr()}>{formatMoney(day.mrr, site.currency, locale)}</Td>
+                <Td label={m.kpi_subscribers()}>{day.subscribers}</Td>
+                <Td label={m.kpi_canceled()}>{day.canceled}</Td>
+                <Td label={m.kpi_signups()}>{day.signups}</Td>
+                <Td label={m.kpi_activated()}>{day.activated}</Td>
               </tr>
             ))}
           </tbody>

@@ -44,7 +44,7 @@ Commands are in the `package.json` files. Cloudflare projects are configured in 
 
 ## Admin panel
 
-- `/admin` and `/api/admin/*` have two locks: Cloudflare Access in front, and the platform `admin` role checked on the server on every request. The admin routes of Better Auth, `/api/auth/admin/*`, stay closed: they would bypass the audit log. This role is separate from organization roles: an organization owner is not an admin.
+- `/admin` and `/api/admin/*` have three locks, checked on the server on every request: Cloudflare Access in front, a confirmed address of the `ADMIN_EMAILS` secret with the platform `admin` role, and a code sent by email after the password. Only `/api/admin/verification` is reachable before the code. The admin routes of Better Auth, `/api/auth/admin/*`, stay closed: they would bypass the audit log. This role is separate from organization roles: an organization owner is not an admin.
 - Admin routes are the only ones allowed to read across organizations.
 - Every admin action that changes something, and every impersonation, is written to the audit log: who, what, on whom, when. Nothing edits or deletes that log.
 - Never show passwords, session tokens or full payment details.
@@ -53,7 +53,9 @@ Commands are in the `package.json` files. Cloudflare projects are configured in 
 - Impersonation lasts one hour at most and shows a banner on every page. During it, the server refuses payments, password or email changes, data export and account deletion.
 - Tickets are open or closed, nothing else. A new customer message emails the support address, and a reply emails the customer.
 - `packages/config` defines the activation action of each SaaS.
-- Not included yet: A/B tests, a performance page, ticket priorities. Do not add them unless asked.
+- A/B tests change the title, subtitle and button of the home page, one test at a time, without any cookie. Statistics are in `server/lib/ab.ts`. No winner is named before the sample is reached.
+- `email_log` keeps 90 days and `error_log` 30 days. An error is stored without its message, which could hold personal data.
+- Not included yet: a performance page, ticket priorities. Do not add them unless asked.
 
 ## Honesty
 

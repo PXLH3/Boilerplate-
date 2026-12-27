@@ -2,6 +2,10 @@
 export { AuditLogPage } from "./audit-log.tsx";
 export { CustomerPage } from "./customer.tsx";
 export { CustomersPage } from "./customers.tsx";
+export { EmailsPage } from "./emails.tsx";
+export { ExperimentsPage } from "./experiments.tsx";
 export { AdminLayout } from "./layout.tsx";
 export { OverviewPage } from "./overview.tsx";
+export { PaymentsPage } from "./payments.tsx";
+export { SystemPage } from "./system.tsx";
 export { TicketsPage } from "./tickets.tsx";

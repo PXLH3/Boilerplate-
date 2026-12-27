@@ -1,11 +1,12 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { getUrls } from "@repo/config/site";
 import { createDatabase } from "@repo/db";
-import { user } from "@repo/db/schema";
-import { eq } from "drizzle-orm";
 import worker from "../src/server/index.ts";
 
-export const origin = "http://localhost:5173";
+export const origin = getUrls("local").app;
+/** Addresses listed in `ADMIN_EMAILS` for the requests of the tests. */
+export const adminEmails = new Set<string>();
 export const db = createDatabase(env.DB);
 export const password = "correct horse battery";
 
@@ -44,7 +45,7 @@ export class Browser {
     if (!worker.fetch) throw new Error("The Worker has no fetch handler");
     const response = await worker.fetch(
       request as Parameters<typeof worker.fetch>[0],
-      { ...env, ...options.env },
+      { ...env, ADMIN_EMAILS: [...adminEmails].join(","), ...options.env },
       context,
     );
     await waitOnExecutionContext(context);
@@ -107,12 +108,24 @@ export interface TestUser {
   organizationId: string;
 }
 
+/** Returns the last six-digit code emailed to an address. */
+export async function readCode(to: string): Promise<string> {
+  const code = (await readEmails(to)).at(-1)?.text.match(/\b\d{6}\b/)?.[0];
+  if (!code) throw new Error(`No code was sent to ${to}`);
+  return code;
+}
+
+interface UserOptions {
+  locale?: string;
+  /** `true` also gives the code of the second factor, so that the panel is open. */
+  admin?: boolean | "without-code";
+}
+
 /** Creates an account through the API, confirms its email and signs in. */
-export async function createUser(
-  options: { locale?: string; admin?: boolean } = {},
-): Promise<TestUser> {
+export async function createUser(options: UserOptions = {}): Promise<TestUser> {
   const browser = new Browser();
   const email = `test-agent-${crypto.randomUUID()}@example.com`;
+  if (options.admin) adminEmails.add(email);
   await browser.ok("POST", "/api/auth/sign-up/email", {
     name: "Test",
     email,
@@ -120,11 +133,14 @@ export async function createUser(
     locale: options.locale ?? "en",
   });
   await browser.send("GET", await readLink(email));
-  if (options.admin) await db.update(user).set({ role: "admin" }).where(eq(user.email, email));
   const account = await browser.ok<{ user: { id: string }; organization: { id: string } }>(
     "GET",
     "/api/account",
   );
+  if (options.admin === true) {
+    await browser.ok("POST", "/api/admin/verification/send");
+    await browser.ok("POST", "/api/admin/verification/check", { code: await readCode(email) });
+  }
   return { browser, id: account.user.id, email, organizationId: account.organization.id };
 }
 

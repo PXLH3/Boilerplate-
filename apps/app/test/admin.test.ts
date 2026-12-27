@@ -21,6 +21,11 @@ describe("the two locks", () => {
     "/api/admin/tickets/x",
     "/api/admin/webhooks",
     "/api/admin/audit-log",
+    "/api/admin/system",
+    "/api/admin/emails",
+    "/api/admin/subscriptions",
+    "/api/admin/experiments",
+    "/api/admin/verification",
   ];
 
   it("refuses an organization owner without the admin role on every route", async () => {

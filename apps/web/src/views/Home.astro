@@ -12,6 +12,7 @@ interface Props {
 }
 
 const { locale } = Astro.props;
+const abUrl = getAppUrl("/api/experiments/home", locale).replace("?lang=", "?locale=");
 const text = [{}, { locale }] as const;
 const features = [
   { title: m.home_feature_files_title(...text), body: m.home_feature_files_body(...text) },
@@ -30,13 +31,17 @@ const features = [
     slot="head"
     data={{ "@type": "Organization", name: site.name, url: Astro.site?.href, email: site.supportEmail }}
   />
-  <section class="py-12">
-    <h1 class="max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+  <section class="py-12" data-ab-url={abUrl}>
+    <h1 data-ab="title" class="max-w-3xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">
       {m.home_heading(...text)}
     </h1>
-    <p class="mt-6 max-w-2xl text-lg text-muted-foreground">{m.home_intro(...text)}</p>
+    <p data-ab="subtitle" class="mt-6 max-w-2xl text-lg text-muted-foreground">{m.home_intro(...text)}</p>
     <div class="mt-8 flex flex-wrap gap-3">
-      <a class={buttonVariants({ size: "lg" })} href={getAppUrl("/signup", locale)}>
+      <a
+        data-ab="cta"
+        class={buttonVariants({ size: "lg" })}
+        href={getAppUrl("/signup", locale)}
+      >
         {m.home_cta(...text)}
       </a>
       <a
@@ -61,3 +66,24 @@ const features = [
     </ul>
   </section>
 </Base>
+
+<script>
+  // Shows the version of the running A/B test, without any cookie. Without a test or an answer,
+  // the page keeps its texts.
+  const section = document.querySelector<HTMLElement>("[data-ab-url]");
+  const url = section?.dataset.abUrl;
+  if (section && url) {
+    const response = await fetch(url, { signal: AbortSignal.timeout(2000) }).catch(() => null);
+    const body = response?.ok ? await response.json() : null;
+    if (body?.test) {
+      for (const [name, value] of Object.entries(body.test)) {
+        const element = section.querySelector(`[data-ab="${name}"]`);
+        if (element) element.textContent = String(value);
+      }
+      const [path, query] = url.split("?");
+      section.querySelector('[data-ab="cta"]')?.addEventListener("click", () => {
+        navigator.sendBeacon(`${path}/click?${query}`);
+      });
+    }
+  }
+</script>

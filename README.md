@@ -8,19 +8,19 @@ It includes a public site, sign-in, organizations, payments, file storage, suppo
 
 ## Stack
 
-| Need                      | Choice                                                   |
-| ------------------------- | -------------------------------------------------------- |
-| Public site and blog      | Astro, built for SEO                                     |
-| Dashboard                 | React, Vite, Tailwind, components in the shadcn/ui style |
-| Admin panel               | KPIs, failed payments, customers, tickets and audit log  |
-| API                       | Hono on Cloudflare Workers                               |
-| Database                  | Cloudflare D1 with Drizzle                               |
-| File storage              | Cloudflare R2                                            |
-| Sign-in and organizations | Better Auth                                              |
-| Emails                    | Cloudflare Email Service (beta)                          |
-| Languages                 | English and French, with Paraglide                       |
-| Payments                  | Stripe                                                   |
-| Protection                | Cloudflare CDN, WAF, Turnstile and Access                |
+| Need                      | Choice                                                                      |
+| ------------------------- | --------------------------------------------------------------------------- |
+| Public site and blog      | Astro, built for SEO                                                        |
+| Dashboard                 | React, Vite, Tailwind, components in the shadcn/ui style                    |
+| Admin panel               | KPIs, customers, payments, tickets, emails, A/B tests, health and audit log |
+| API                       | Hono on Cloudflare Workers                                                  |
+| Database                  | Cloudflare D1 with Drizzle                                                  |
+| File storage              | Cloudflare R2                                                               |
+| Sign-in and organizations | Better Auth                                                                 |
+| Emails                    | Cloudflare Email Service (beta)                                             |
+| Languages                 | English and French, with Paraglide                                          |
+| Payments                  | Stripe                                                                      |
+| Protection                | Cloudflare CDN, WAF, Turnstile and Access                                   |
 
 It is designed for both consumer and business products. Every user gets a personal organization, and teams can be shown or hidden for each SaaS.
 
@@ -55,11 +55,7 @@ Set `BETTER_AUTH_SECRET` in `apps/app/.dev.vars` to the result of `openssl rand 
 
 **Emails** are never sent outside production. They are stored in the R2 bucket, under `outbox/`. To confirm a signup, open the latest message in the local explorer that `pnpm dev` prints, and follow its link.
 
-**The admin panel** is at `/admin`, for users with the platform `admin` role. In local, give it to your account from `apps/app`:
-
-```sh
-pnpm cf d1 query 00000000-0000-4000-8000-000000000000 --local --sql "update user set role = 'admin' where email = 'you@example.com'"
-```
+**The admin panel** is at `/admin`. Put your address in `ADMIN_EMAILS` in `apps/app/.dev.vars`, restart, then sign in again with that confirmed account. The panel asks for a code sent by email: in local, read it in the stored emails like the confirmation link.
 
 ### Commands
 
