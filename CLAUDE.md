@@ -99,45 +99,16 @@ Never weaken, disable or delete a test to get it to pass. After three failures o
 - A fixed bug has a test that failed before the fix.
 - Do not test the framework or a simple text or style change.
 
-### On every interface change: responsive
-
-The public site, the dashboard and the admin panel must work on a phone, a tablet and a computer. Check every page you change in a real browser, in English and in French, at 320, 768 and 1280 px wide:
-
-- The page never scrolls sideways. A wide table scrolls inside its own container.
-- No text is cut or overlaps, and every menu, form and button stays visible and easy to tap.
-- Write styles for the phone first, then add the `sm:`, `md:` and `lg:` variants.
-
-Fix what breaks before you commit, and say which pages and widths you checked.
-
 ### Before every commit: quick checks
 
 Type check, lint, unit tests, translation keys and a secret scan of the diff. A failure blocks the commit. Never bypass the hooks (`--no-verify`).
 
-### Before every merge: performance and security
+### Checks done with a skill
 
-CI runs Lighthouse and `pnpm audit`. Do the rest yourself, on what the branch changes. A vulnerability or a regression blocks the merge: fix it, or report it and wait for an answer.
-
-**Performance:** measure before and after under the same conditions, never in production, and give both numbers.
-
-- Public page: Lighthouse mobile, LCP under 2.5 s and CLS under 0.1.
-- SQL query: `EXPLAIN QUERY PLAN`, with no full scan of a table that grows.
-- API: response time of the affected routes. Front end: bundle size.
-
-**Security:**
-
-- A user can neither read nor change another organization's data. A test proves it for every private route you touch.
-- Roles are checked on the server, not just hidden in the interface.
-- Inputs are validated, there is no SQL injection or XSS, and webhook signatures are verified.
-- `pnpm audit`: no new high or critical vulnerability.
-
-### Test user
-
-If a check needs an account, create it yourself, in local or staging only.
-
-1. Give it a unique email: `test-agent-<id>@example.com`.
-2. Note everything you create with it: D1 rows, personal organization, R2 files, Stripe test mode customer.
-3. When you finish, delete that account and that data, even if the test failed. Delete nothing else.
-4. Check that they are gone and report anything left over.
+- On every interface change, before you commit: `responsive-check`.
+- Before every merge: `merge-audit`. A vulnerability or a regression blocks the merge.
+- When a check needs an account: `test-user`. Local or staging only, and always deleted afterwards.
+- For a bug whose cause is not obvious: `diagnosing-bugs`. The rules of this file win over it, such as the stop after three failures and the test for every fixed bug.
 
 ## Git
 
