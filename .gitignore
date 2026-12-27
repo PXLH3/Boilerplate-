@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.astro/
+.cloudflare/
+.wrangler/
+coverage/
+.lighthouseci/
+*.log
+.DS_Store
+
+# Generated from packages/i18n/messages
+packages/i18n/src/paraglide/
+
+# Secrets: only the example file is committed
+.dev.vars*
+!.dev.vars.example
+.env*

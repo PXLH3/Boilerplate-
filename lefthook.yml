@@ -1,0 +1,20 @@
+# Quick checks before every commit. A failure blocks the commit: never skip them.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: lint
+      run: pnpm biome check --staged --no-errors-on-unmatched
+
+    - name: translations
+      run: pnpm i18n:check
+
+    - name: secrets
+      # File names such as [slug].astro are not patterns.
+      run: pnpm secretlint --no-glob {staged_files}
+
+    # One after the other: both compile the translations into the same folder.
+    - name: types and tests
+      group:
+        jobs:
+          - run: pnpm typecheck
+          - run: pnpm test

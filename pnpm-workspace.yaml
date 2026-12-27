@@ -1,0 +1,28 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version of each shared library for the whole repository.
+catalog:
+  "@types/node": ^26.0.0
+  cf: ^1.4.0
+  drizzle-orm: ^0.45.4
+  tailwindcss: ^4.3.5
+  "@tailwindcss/vite": ^4.3.5
+  typescript: ^7.1.2
+  vite: ^8.4.6
+  vitest: ^5.1.2
+  zod: ^4.6.7
+
+# Packages allowed to run an install script. Everything else is blocked.
+allowBuilds:
+  esbuild: true
+  lefthook: true
+  workerd: true
+
+# svgo, used by Astro at build time, asks for versions with known vulnerabilities.
+# Remove these lines once `pnpm audit` passes without them.
+overrides:
+  svgo>css-select: ^7.0.0
+  svgo>css-what: ^8.1.0
+  domutils: ^4.1.0
