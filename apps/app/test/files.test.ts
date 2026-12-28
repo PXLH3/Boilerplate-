@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { features } from "@repo/config/features";
 import { activation, file } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -44,7 +45,7 @@ describe("files", () => {
     expect((await owner.browser.send("GET", `/api/files/${id}/content`)).status).toBe(200);
   });
 
-  it("lets only the author or a manager delete a file", async () => {
+  it.runIf(features.teams)("lets only the author or a manager delete a file", async () => {
     const owner = await createUser();
     const guest = await createUser();
     const ownerFile = await uploadId(await upload(owner.browser));

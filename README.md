@@ -72,6 +72,7 @@ Fill `site.legal` in `packages/config` before going live.
 | --------------------------------------- | ------------------------------------------------- |
 | `pnpm dev`                              | Runs both apps and applies the local migrations   |
 | `pnpm check`                            | Lint, translations, types, tests and API contract |
+| `pnpm test:modules`                     | Tests with every module on, then off              |
 | `pnpm format`                           | Formats the code and fixes what can be            |
 | `pnpm openapi`                          | Regenerates `docs/generated/openapi.json`         |
 | `pnpm --filter @repo/db generate`       | Writes a migration after a schema change          |

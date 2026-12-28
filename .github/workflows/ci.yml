@@ -28,6 +28,25 @@ jobs:
       - run: pnpm check
       - run: pnpm secrets:check
 
+  # The tests of `checks` use the modules as `features.ts` sets them. These ones prove that a SaaS
+  # can turn any of them on or off.
+  modules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        mode: [modules-on, modules-off]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm i18n
+      - run: pnpm --filter @repo/app test --mode ${{ matrix.mode }}
+
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 5

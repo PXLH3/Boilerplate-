@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { features } from "@repo/config/features";
 import {
   file,
   invitation,
@@ -81,17 +82,22 @@ describe("account deletion", () => {
     expect((await person.browser.send("GET", "/api/account")).status).toBe(200);
   });
 
-  it("refuses the only owner of a team, and keeps the team when a member leaves", async () => {
-    const owner = await createUser();
-    const guest = await createUser();
-    await join(owner, guest);
-    const refused = await owner.browser.send("DELETE", "/api/account", { body: { password } });
-    expect(await readError(refused)).toEqual({ status: 409, code: "account.owns_team" });
+  it.runIf(features.teams)(
+    "refuses the only owner of a team, and keeps the team when a member leaves",
+    async () => {
+      const owner = await createUser();
+      const guest = await createUser();
+      await join(owner, guest);
+      const refused = await owner.browser.send("DELETE", "/api/account", { body: { password } });
+      expect(await readError(refused)).toEqual({ status: 409, code: "account.owns_team" });
 
-    await upload(guest.browser, "shared", "shared.txt");
-    await guest.browser.ok("DELETE", "/api/account", { password });
-    const files = await owner.browser.ok<{ files: unknown[] }>("GET", "/api/files");
-    expect(files.files).toMatchObject([{ name: "shared.txt" }]);
-    expect(await db.select().from(invitation).where(eq(invitation.email, guest.email))).toEqual([]);
-  });
+      await upload(guest.browser, "shared", "shared.txt");
+      await guest.browser.ok("DELETE", "/api/account", { password });
+      const files = await owner.browser.ok<{ files: unknown[] }>("GET", "/api/files");
+      expect(files.files).toMatchObject([{ name: "shared.txt" }]);
+      expect(await db.select().from(invitation).where(eq(invitation.email, guest.email))).toEqual(
+        [],
+      );
+    },
+  );
 });

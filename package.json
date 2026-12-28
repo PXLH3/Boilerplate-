@@ -11,6 +11,7 @@
     "dev": "pnpm i18n && pnpm --parallel --filter './apps/*' dev",
     "build": "pnpm i18n && pnpm --filter './apps/*' build",
     "test": "pnpm i18n && vitest run && pnpm --filter @repo/app test",
+    "test:modules": "pnpm i18n && pnpm --filter @repo/app test --mode modules-on && pnpm --filter @repo/app test --mode modules-off",
     "typecheck": "pnpm i18n && tsc -p scripts && pnpm -r typecheck",
     "lint": "biome check .",
     "format": "biome check --write .",

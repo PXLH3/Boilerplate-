@@ -1,6 +1,5 @@
 import { products } from "@repo/config/commerce";
-import { getUrls } from "@repo/config/site";
-import { billingProfile, newsletterSubscriber, salesOrder, user } from "@repo/db/schema";
+import { billingProfile, salesOrder, user } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getActivePlan } from "../src/server/lib/access.ts";
@@ -173,20 +172,5 @@ describe("one-time purchases", () => {
     await owner.browser.ok("DELETE", "/api/account", { password });
     const [kept] = await db.select().from(salesOrder).where(eq(salesOrder.id, order.id));
     expect(kept?.buyerEmail).toBe(owner.email);
-  });
-});
-
-describe("optional modules that are off", () => {
-  it("does not expose the newsletter, and sells no physical product", async () => {
-    const response = await new Browser().send("POST", "/api/newsletter/subscribe", {
-      headers: { origin: getUrls("local").web },
-    });
-    expect(response.status).toBe(404);
-    expect(await db.select().from(newsletterSubscriber)).toEqual([]);
-    const { browser } = await createUser();
-    const purchase = await browser.send("POST", "/api/billing/purchase", {
-      body: { productId: "merch" },
-    });
-    expect(purchase.status).toBe(404);
   });
 });

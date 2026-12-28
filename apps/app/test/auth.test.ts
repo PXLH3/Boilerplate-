@@ -1,3 +1,4 @@
+import { features } from "@repo/config/features";
 import { getUrls } from "@repo/config/site";
 import { member, session } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
@@ -108,24 +109,27 @@ describe("Turnstile outside local", () => {
 });
 
 describe("organizations", () => {
-  it("lets an invited person join, and removes the access of a removed member at once", async () => {
-    const owner = await createUser();
-    const guest = await createUser();
-    await join(owner, guest);
-    const joined = await guest.browser.ok<{ organization: { id: string; role: string } }>(
-      "GET",
-      "/api/account",
-    );
-    expect(joined.organization).toMatchObject({ id: owner.organizationId, role: "member" });
+  it.runIf(features.teams)(
+    "lets an invited person join, and removes the access of a removed member at once",
+    async () => {
+      const owner = await createUser();
+      const guest = await createUser();
+      await join(owner, guest);
+      const joined = await guest.browser.ok<{ organization: { id: string; role: string } }>(
+        "GET",
+        "/api/account",
+      );
+      expect(joined.organization).toMatchObject({ id: owner.organizationId, role: "member" });
 
-    await owner.browser.ok("POST", "/api/auth/organization/remove-member", {
-      memberIdOrEmail: guest.email,
-    });
-    const after = await guest.browser.ok<{ organization: { id: string } }>("GET", "/api/account");
-    expect(after.organization.id).toBe(guest.organizationId);
-  });
+      await owner.browser.ok("POST", "/api/auth/organization/remove-member", {
+        memberIdOrEmail: guest.email,
+      });
+      const after = await guest.browser.ok<{ organization: { id: string } }>("GET", "/api/account");
+      expect(after.organization.id).toBe(guest.organizationId);
+    },
+  );
 
-  it("does not let a plain member invite someone", async () => {
+  it.runIf(features.teams)("does not let a plain member invite someone", async () => {
     const owner = await createUser();
     const guest = await createUser();
     await join(owner, guest);

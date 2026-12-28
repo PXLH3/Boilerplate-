@@ -1,3 +1,4 @@
+import { features } from "@repo/config/features";
 import { failedPayment, freeAccess, stripeEvent, subscription } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -131,27 +132,30 @@ describe("checkout", () => {
     expect(sent.get("line_items[0][price]")).toBe("price_1");
   });
 
-  it("refuses a plain member, a second subscription and an unknown plan", async () => {
-    const owner = await createUser();
-    const guest = await createUser();
-    await join(owner, guest);
-    const buy = (person: typeof owner, body: object) =>
-      person.browser.send("POST", "/api/billing/checkout", { body });
-    expect(await readError(await buy(guest, choice))).toEqual({
-      status: 403,
-      code: "auth.forbidden",
-    });
-    expect((await buy(owner, { planId: "gold", interval: "month" })).status).toBe(400);
+  it.runIf(features.teams)(
+    "refuses a plain member, a second subscription and an unknown plan",
+    async () => {
+      const owner = await createUser();
+      const guest = await createUser();
+      await join(owner, guest);
+      const buy = (person: typeof owner, body: object) =>
+        person.browser.send("POST", "/api/billing/checkout", { body });
+      expect(await readError(await buy(guest, choice))).toEqual({
+        status: 403,
+        code: "auth.forbidden",
+      });
+      expect((await buy(owner, { planId: "gold", interval: "month" })).status).toBe(400);
 
-    const id = uniqueId("sub");
-    const customer = await createCustomer(owner.organizationId);
-    mockStripe({ [`/v1/subscriptions/${id}`]: fakeSubscription(id, customer) });
-    await sendEvent(uniqueId("evt"), "customer.subscription.created", { id });
-    expect(await readError(await buy(owner, choice))).toEqual({
-      status: 409,
-      code: "billing.already_subscribed",
-    });
-  });
+      const id = uniqueId("sub");
+      const customer = await createCustomer(owner.organizationId);
+      mockStripe({ [`/v1/subscriptions/${id}`]: fakeSubscription(id, customer) });
+      await sendEvent(uniqueId("evt"), "customer.subscription.created", { id });
+      expect(await readError(await buy(owner, choice))).toEqual({
+        status: 409,
+        code: "billing.already_subscribed",
+      });
+    },
+  );
 
   it("explains that payments are off when Stripe has no key", async () => {
     const { browser } = await createUser();
