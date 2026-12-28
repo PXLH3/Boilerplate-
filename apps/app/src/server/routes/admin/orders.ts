@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { orderStatuses, salesOrder } from "@repo/db/schema";
+import { disputeStatuses, orderStatuses, salesOrder } from "@repo/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { auditEntry } from "../../lib/audit.ts";
 import { ApiError } from "../../lib/errors.ts";
@@ -22,6 +22,8 @@ const orderSchema = z
     amount: z.number(),
     currency: z.string(),
     status: z.enum(orderStatuses),
+    disputeStatus: z.enum(disputeStatuses).nullable(),
+    disputeDueAt: dateSchema.nullable(),
     invoiceUrl: z.string().nullable(),
     shippingAddress: z.string().nullable(),
     shippedAt: dateSchema.nullable(),
@@ -51,6 +53,7 @@ export const adminOrderRoutes = createRouter()
         rows.map((row) =>
           orderSchema.parse({
             ...row,
+            disputeDueAt: row.disputeDueAt?.toISOString() ?? null,
             shippedAt: row.shippedAt?.toISOString() ?? null,
             createdAt: row.createdAt.toISOString(),
           }),
@@ -73,6 +76,10 @@ export const adminOrderRoutes = createRouter()
       const [order] = await db.select().from(salesOrder).where(eq(salesOrder.id, id));
       if (!order?.paymentIntentId || order.status === "refunded") {
         throw new ApiError(404, "not_found");
+      }
+      // The bank already took the money back, or holds it: a refund would pay the buyer twice.
+      if (order.disputeStatus === "open" || order.disputeStatus === "lost") {
+        throw new ApiError(409, "order.disputed");
       }
       // Written before the call: no refund can happen without a trace.
       await auditEntry(db, {

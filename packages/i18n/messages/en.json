@@ -425,5 +425,11 @@
   "legal_publisher_body": "{company}, {legalForm}. {address}. Registration: {registration}. VAT: {vatNumber}. Publication director: {director}. Contact: {email}.",
   "legal_to_complete": "to complete",
   "legal_host_title": "Host",
-  "pricing_vat_exempt": "VAT not applicable (article 293 B of the French tax code)."
+  "pricing_vat_exempt": "VAT not applicable (article 293 B of the French tax code).",
+  "orders_dispute_inquiry": "Bank inquiry",
+  "orders_dispute_open": "Disputed",
+  "orders_dispute_lost": "Dispute lost",
+  "orders_dispute_closed": "Dispute closed",
+  "orders_dispute_due": "Answer in Stripe before {date}",
+  "error_order_disputed": "This payment is disputed: a refund would pay the buyer twice. Answer in Stripe."
 }

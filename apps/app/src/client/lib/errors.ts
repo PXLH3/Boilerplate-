@@ -22,6 +22,7 @@ const apiMessages: Record<ErrorCode, () => string> = {
   "impersonation.forbidden": m.error_impersonation,
   internal: m.error_unknown,
   not_found: m.error_not_found,
+  "order.disputed": m.error_order_disputed,
   rate_limited: m.error_rate_limited,
   "request.invalid": m.error_invalid_request,
   "ticket.closed": m.error_ticket_closed,

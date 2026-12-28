@@ -6,6 +6,13 @@ export const orderStatusNames = {
   refunded: m.orders_refunded,
 };
 
+export const disputeStatusNames = {
+  inquiry: m.orders_dispute_inquiry,
+  open: m.orders_dispute_open,
+  lost: m.orders_dispute_lost,
+  closed: m.orders_dispute_closed,
+};
+
 /** Translated name of what was sold: a product, or a plan for a subscription invoice. */
 export function getItemName(item: string): string {
   if (item === "lifetime") return m.product_lifetime();

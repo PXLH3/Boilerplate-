@@ -5,6 +5,7 @@ import type { Database } from "@repo/db";
 import {
   billingCustomer,
   billingProfile,
+  type DisputeStatus,
   failedPayment,
   member,
   organization,
@@ -258,6 +259,37 @@ async function syncRefund(db: Database, stripe: Stripe, chargeId: string) {
     .where(eq(salesOrder.paymentIntentId, paymentIntentId));
 }
 
+/** What each Stripe status of a dispute means for a sale. */
+const disputeStates: Record<string, DisputeStatus> = {
+  warning_needs_response: "inquiry",
+  warning_under_review: "inquiry",
+  needs_response: "open",
+  under_review: "open",
+  appeal_needs_response: "open",
+  appeal_under_review: "open",
+  lost: "lost",
+  won: "closed",
+  warning_closed: "closed",
+  prevented: "closed",
+};
+
+/**
+ * Copies the current state of a dispute from Stripe into its sale. Stripe emails the seller, who
+ * answers in its dashboard. Throws when Stripe adds an unknown status.
+ */
+async function syncDispute(db: Database, stripe: Stripe, disputeId: string) {
+  const dispute = await stripe.disputes.retrieve(disputeId);
+  const paymentIntentId = idOf(dispute.payment_intent);
+  if (!paymentIntentId) return;
+  const disputeStatus = disputeStates[dispute.status];
+  if (!disputeStatus) throw new Error(`Unknown dispute status: ${dispute.status}`);
+  const dueBy = dispute.status.endsWith("needs_response") && dispute.evidence_details.due_by;
+  await db
+    .update(salesOrder)
+    .set({ disputeStatus, disputeDueAt: dueBy ? toDate(dueBy) : null })
+    .where(eq(salesOrder.paymentIntentId, paymentIntentId));
+}
+
 /** Applies one event. Only the types enabled on the Stripe webhook do something. */
 async function applyEvent(db: Database, stripe: Stripe, event: Stripe.Event): Promise<void> {
   switch (event.type) {
@@ -272,6 +304,10 @@ async function applyEvent(db: Database, stripe: Stripe, event: Stripe.Event): Pr
     case "charge.refunded":
       if (event.data.object.id) await syncRefund(db, stripe, event.data.object.id);
       return;
+    case "charge.dispute.created":
+    case "charge.dispute.updated":
+    case "charge.dispute.closed":
+      return syncDispute(db, stripe, event.data.object.id);
     case "invoice.payment_failed":
     case "invoice.paid":
     case "invoice.voided":

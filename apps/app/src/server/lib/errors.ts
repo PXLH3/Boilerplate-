@@ -19,6 +19,7 @@ export const errorCodes = [
   "impersonation.forbidden",
   "internal",
   "not_found",
+  "order.disputed",
   "rate_limited",
   "request.invalid",
   "ticket.closed",

@@ -425,5 +425,11 @@
   "legal_publisher_body": "{company}, {legalForm}. {address}. Immatriculation : {registration}. TVA : {vatNumber}. Directeur de la publication : {director}. Contact : {email}.",
   "legal_to_complete": "à compléter",
   "legal_host_title": "Hébergeur",
-  "pricing_vat_exempt": "TVA non applicable, art. 293 B du CGI."
+  "pricing_vat_exempt": "TVA non applicable, art. 293 B du CGI.",
+  "orders_dispute_inquiry": "Demande de la banque",
+  "orders_dispute_open": "Litige en cours",
+  "orders_dispute_lost": "Litige perdu",
+  "orders_dispute_closed": "Litige clos",
+  "orders_dispute_due": "Répondre dans Stripe avant le {date}",
+  "error_order_disputed": "Ce paiement est en litige : un remboursement paierait l’acheteur deux fois. Répondez dans Stripe."
 }

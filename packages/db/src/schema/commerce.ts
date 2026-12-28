@@ -28,6 +28,13 @@ export const orderKinds = ["one_time", "subscription"] as const;
 export type OrderKind = (typeof orderKinds)[number];
 
 /**
+ * State of a payment contested by the buyer at the bank. An `inquiry` only asks for information.
+ * `closed` means that the seller lost nothing to the dispute.
+ */
+export const disputeStatuses = ["inquiry", "open", "lost", "closed"] as const;
+export type DisputeStatus = (typeof disputeStatuses)[number];
+
+/**
  * One sale, written by the webhook. It has no foreign key on purpose: accounting law keeps it
  * after the account is deleted.
  */
@@ -48,6 +55,10 @@ export const salesOrder = sqliteTable(
     refunded: integer("refunded").notNull().default(0),
     currency: text("currency").notNull(),
     status: text("status").$type<OrderStatus>().notNull().default("paid"),
+    /** `null` when the payment was never disputed. */
+    disputeStatus: text("dispute_status").$type<DisputeStatus>(),
+    /** Last moment to answer the dispute in Stripe, `null` when no answer is expected. */
+    disputeDueAt: timestamp("dispute_due_at"),
     buyerName: text("buyer_name").notNull(),
     buyerEmail: text("buyer_email").notNull(),
     invoiceUrl: text("invoice_url"),

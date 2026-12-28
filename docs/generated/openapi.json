@@ -43,6 +43,7 @@
               "impersonation.forbidden",
               "internal",
               "not_found",
+              "order.disputed",
               "rate_limited",
               "request.invalid",
               "ticket.closed",
@@ -480,6 +481,26 @@
               "refunded"
             ]
           },
+          "disputeStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "inquiry",
+              "open",
+              "lost",
+              "closed",
+              null
+            ]
+          },
+          "disputeDueAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "invoiceUrl": {
             "type": [
               "string",
@@ -518,6 +539,8 @@
           "amount",
           "currency",
           "status",
+          "disputeStatus",
+          "disputeDueAt",
           "invoiceUrl",
           "shippingAddress",
           "shippedAt",

@@ -103,6 +103,45 @@ describe("one-time purchases", () => {
     expect(again.status).toBe(404);
   });
 
+  it("follows a dispute, blocks a second repayment, and takes the plan back when lost", async () => {
+    const owner = await createUser();
+    const order = await buy(owner, "lifetime");
+    const admin = await createUser({ admin: true });
+    const id = `dp_${crypto.randomUUID()}`;
+    /** Reports the state of the dispute, as Stripe does. */
+    const report = (type: string, status: string) => {
+      const dispute = { payment_intent: order.paymentIntentId, status };
+      mockStripe({
+        [`/v1/disputes/${id}`]: { id, ...dispute, evidence_details: { due_by: 1_900_000_000 } },
+      });
+      return sendEvent(`evt_${crypto.randomUUID()}`, `charge.dispute.${type}`, { id });
+    };
+    const read = async () => {
+      const orders = await admin.browser.ok<{ id: string }[]>("GET", "/api/admin/orders");
+      return orders.find((row) => row.id === order.id);
+    };
+
+    expect((await report("created", "needs_response")).status).toBe(200);
+    expect(await read()).toMatchObject({
+      disputeStatus: "open",
+      disputeDueAt: "2030-03-17T17:46:40.000Z",
+    });
+    expect(await getActivePlan(db, owner.organizationId)).toBe("pro");
+    const refund = await admin.browser.send("POST", `/api/admin/orders/${order.id}/refund`);
+    expect(await readError(refund)).toEqual({ status: 409, code: "order.disputed" });
+
+    await report("updated", "under_review");
+    expect(await read()).toMatchObject({ disputeStatus: "open", disputeDueAt: null });
+    await report("closed", "lost");
+    expect(await read()).toMatchObject({ disputeStatus: "lost" });
+    expect(await getActivePlan(db, owner.organizationId)).toBe("free");
+    await report("closed", "won");
+    expect(await getActivePlan(db, owner.organizationId)).toBe("pro");
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await report("updated", "from_the_future")).status).toBe(500);
+  });
+
   it("ships a physical product once it has an address", async () => {
     const owner = await createUser();
     const order = await buy(owner, "merch", {

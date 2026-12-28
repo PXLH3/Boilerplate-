@@ -60,7 +60,7 @@ Set `BETTER_AUTH_SECRET` in `apps/app/.dev.vars` to the result of `openssl rand 
 **Selling.** `packages/config/src/commerce.ts` sets the tax mode, the trial, the products and the shipping. `features.ts` turns on one-time purchases, shipping, the newsletter, the cookie banner and Google sign-in. In Stripe:
 
 - create every price with `tax_behavior=inclusive`, with the lookup keys `pro_month`, `pro_year`, `lifetime` and `merch`;
-- send the webhook `customer.subscription.*`, `invoice.*`, `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`;
+- send the webhook the events listed in [Go live](#go-live);
 - with `automaticTax`, turn on Stripe Tax and register each country where you owe tax.
 
 Fill `site.legal` in `packages/config` before going live.
@@ -102,9 +102,14 @@ An agent can do the Cloudflare steps with the MCP server. It must ask you before
 2. **Turnstile.** Create a widget for the app address. Put its site key in `packages/config/src/site.ts`. Without both keys, sign-in is refused.
 3. **Access.** Create one self-hosted application that covers `/admin` and `/api/admin` on the app address, and allow only your email. Without it, the admin panel is refused.
 4. **Stripe.** Use test mode for staging and live mode for production.
-   - Create one product with two prices, in the currency of `site.ts`, with the lookup keys `pro_month` and `pro_year`.
+   - Create the prices described in **Selling** above, in the currency of `site.ts`: `pro_month` and `pro_year`, then one per product that you sell once.
    - Enable the customer portal.
-   - Create a webhook to `https://<app address>/api/webhooks/stripe` with these events: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`, `invoice.paid`, `invoice.voided` and `invoice.marked_uncollectible`.
+   - Create a webhook to `https://<app address>/api/webhooks/stripe` with all these events. A missing one is silent: a purchase without `checkout.session.completed` gives nothing to the buyer.
+     - `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+     - `invoice.payment_failed`, `invoice.paid`, `invoice.voided`, `invoice.marked_uncollectible`
+     - `checkout.session.completed`, `checkout.session.async_payment_succeeded`
+     - `charge.refunded`, `charge.dispute.created`, `charge.dispute.updated`, `charge.dispute.closed`
+   - Answer disputes in the Stripe dashboard. The admin panel shows them with their deadline, and a lost one takes back a plan bought for life. A disputed subscription keeps running until you cancel it in Stripe.
 5. **Secrets.** Copy `apps/app/.dev.vars.example` to `apps/app/.dev.vars.staging` and fill in every value. Git ignores this file. Never reuse a secret between environments.
 6. **First deployment**, from your computer, signed in with `pnpm cf auth login` in `apps/app`:
 

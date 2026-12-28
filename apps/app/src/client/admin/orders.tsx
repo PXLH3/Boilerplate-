@@ -11,12 +11,16 @@ import { ErrorAlert } from "../components/ErrorAlert.tsx";
 import { Loaded, Page } from "../components/Page.tsx";
 import { api, call } from "../lib/api.ts";
 import { readForm } from "../lib/form.ts";
-import { getItemName, orderStatusNames } from "../lib/orders.ts";
+import { disputeStatusNames, getItemName, orderStatusNames } from "../lib/orders.ts";
 
 type Order = InferResponseType<typeof api.admin.orders.$get, 200>[number];
 const key = ["admin", "orders"];
 
-/** All sales, with refunds and shipping. */
+/** Tells if a sale can be refunded. The server refuses the others. */
+const isRefundable = ({ status, disputeStatus }: Order) =>
+  status !== "refunded" && disputeStatus !== "open" && disputeStatus !== "lost";
+
+/** All sales, with refunds, disputes and shipping. */
 export function OrdersPage() {
   const queryClient = useQueryClient();
   const orders = useQuery({ queryKey: key, queryFn: () => call(api.admin.orders.$get()) });
@@ -99,10 +103,20 @@ export function OrdersPage() {
                       <span className="block">
                         <Badge>{orderStatusNames[order.status]()}</Badge>
                       </span>
+                      {order.disputeStatus && (
+                        <span className="block">
+                          <Badge>{disputeStatusNames[order.disputeStatus]()}</Badge>
+                        </span>
+                      )}
+                      {order.disputeDueAt && (
+                        <span className="block">
+                          {m.orders_dispute_due({ date: formatDate(order.disputeDueAt, locale) })}
+                        </span>
+                      )}
                     </Td>
                     <Td label={m.orders_shipping()}>{shipping(order)}</Td>
                     <Td className="text-right">
-                      {order.status !== "refunded" && (
+                      {isRefundable(order) && (
                         <Button
                           variant="ghost"
                           size="sm"
