@@ -6,6 +6,7 @@ import { AuthRequestError } from "./auth.ts";
 /** Message of each API error. A code added on the server does not compile until it is here. */
 const apiMessages: Record<ErrorCode, () => string> = {
   "account.owns_team": m.error_owns_team,
+  "account.sign_in_again": m.error_sign_in_again,
   "account.wrong_password": m.error_wrong_password,
   "admin.access_required": m.error_access_required,
   "admin.code_required": m.error_code_required,

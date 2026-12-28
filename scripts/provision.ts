@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { jurisdiction } from "@repo/config/commerce";
 import { type Environment, site } from "@repo/config/site";
 
 type RemoteEnvironment = Exclude<Environment, "local">;
@@ -39,7 +40,7 @@ export async function provision(run: RunCf, environment: RemoteEnvironment): Pro
   const databaseName = `${site.slug}-${environment}`;
   let databaseId = await findDatabaseId(run, databaseName);
   if (!databaseId) {
-    await run(["d1", "create", "--name", databaseName]);
+    await run(["d1", "create", "--name", databaseName, "--jurisdiction", jurisdiction]);
     databaseId = await findDatabaseId(run, databaseName);
     if (!databaseId) throw new Error(`The database ${databaseName} was not found once created.`);
     console.log(`Created the database ${databaseName}.`);
@@ -47,7 +48,15 @@ export async function provision(run: RunCf, environment: RemoteEnvironment): Pro
 
   const bucketName = `${site.slug}-files-${environment}`;
   if (!(await hasBucket(run, bucketName))) {
-    await run(["r2", "buckets", "create", "--name", bucketName]);
+    await run([
+      "r2",
+      "buckets",
+      "create",
+      "--name",
+      bucketName,
+      "--cf-r2-jurisdiction",
+      jurisdiction,
+    ]);
     console.log(`Created the bucket ${bucketName}.`);
   }
 

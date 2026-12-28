@@ -1,0 +1,50 @@
+---
+import type { Locale } from "@repo/config/site";
+import { m } from "@repo/i18n/messages";
+import { buttonVariants } from "@repo/ui/button";
+
+/**
+ * Asks for consent before any tracker. A script that needs it must wait for
+ * `localStorage.consent === "yes"` or for the `consent` event.
+ */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = [{}, { locale }] as const;
+---
+
+<div
+  hidden
+  data-cookies
+  role="dialog"
+  aria-label={m.cookies_settings(...text)}
+  class="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-md space-y-3 rounded-lg border bg-card p-4 shadow-lg"
+>
+  <p class="text-sm">{m.cookies_text(...text)}</p>
+  <div class="grid grid-cols-2 gap-3">
+    <button type="button" data-consent="no" class={buttonVariants({ variant: "outline" })}>
+      {m.cookies_refuse(...text)}
+    </button>
+    <button type="button" data-consent="yes" class={buttonVariants({ variant: "outline" })}>
+      {m.cookies_accept(...text)}
+    </button>
+  </div>
+</div>
+
+<script>
+  const banner = document.querySelector<HTMLElement>("[data-cookies]");
+  if (banner && !localStorage.getItem("consent")) banner.hidden = false;
+  for (const button of document.querySelectorAll<HTMLElement>("[data-consent]")) {
+    button.addEventListener("click", () => {
+      localStorage.setItem("consent", button.dataset.consent ?? "no");
+      window.dispatchEvent(new Event("consent"));
+      if (banner) banner.hidden = true;
+    });
+  }
+  // The footer link opens the choice again.
+  document.querySelector("[data-cookies-open]")?.addEventListener("click", () => {
+    if (banner) banner.hidden = false;
+  });
+</script>

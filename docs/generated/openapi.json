@@ -27,6 +27,7 @@
             "type": "string",
             "enum": [
               "account.owns_team",
+              "account.sign_in_again",
               "account.wrong_password",
               "admin.access_required",
               "admin.code_required",
@@ -201,6 +202,123 @@
           "url"
         ]
       },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "one_time",
+              "subscription"
+            ]
+          },
+          "item": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "tax": {
+            "type": "number"
+          },
+          "refunded": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "partially_refunded",
+              "refunded"
+            ]
+          },
+          "invoiceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trackingNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "item",
+          "amount",
+          "tax",
+          "refunded",
+          "currency",
+          "status",
+          "invoiceUrl",
+          "trackingNumber",
+          "createdAt"
+        ]
+      },
+      "BillingProfile": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "individual",
+              "company"
+            ]
+          },
+          "legalName": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "postalCode": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^([A-Z]{2})?$"
+          },
+          "vatNumber": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "registrationNumber": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        "required": [
+          "type",
+          "legalName",
+          "address",
+          "postalCode",
+          "city",
+          "country",
+          "vatNumber",
+          "registrationNumber"
+        ]
+      },
       "File": {
         "type": "object",
         "properties": {
@@ -331,6 +449,80 @@
         },
         "required": [
           "test"
+        ]
+      },
+      "AdminOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "buyerName": {
+            "type": "string"
+          },
+          "buyerEmail": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "partially_refunded",
+              "refunded"
+            ]
+          },
+          "invoiceUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippingAddress": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shippedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "trackingNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "item",
+          "buyerName",
+          "buyerEmail",
+          "amount",
+          "currency",
+          "status",
+          "invoiceUrl",
+          "shippingAddress",
+          "shippedAt",
+          "trackingNumber",
+          "createdAt"
         ]
       },
       "AdminSystem": {
@@ -904,7 +1096,9 @@
               "webhook.retry",
               "admin.sign_in",
               "experiment.start",
-              "experiment.stop"
+              "experiment.stop",
+              "order.refund",
+              "order.ship"
             ]
           },
           "targetType": {
@@ -914,7 +1108,8 @@
               "organization",
               "ticket",
               "webhook",
-              "experiment"
+              "experiment",
+              "order"
             ]
           },
           "targetId": {
@@ -1031,8 +1226,7 @@
                 "type": "object",
                 "properties": {
                   "password": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -1230,6 +1424,187 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Redirect"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/billing/purchase": {
+      "post": {
+        "summary": "Open a Stripe Checkout page to buy a product once",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "productId": {
+                    "type": "string",
+                    "enum": [
+                      "lifetime",
+                      "merch"
+                    ]
+                  }
+                },
+                "required": [
+                  "productId"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Address of the Checkout page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Redirect"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/billing/orders": {
+      "get": {
+        "summary": "List the purchases and invoices of the active organization",
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Order"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/billing/profile": {
+      "get": {
+        "summary": "Get who the active organization is on its invoices",
+        "responses": {
+          "200": {
+            "description": "Empty fields when unknown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingProfile"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Change who the active organization is on its invoices",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingProfile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
                 }
               }
             }
@@ -1869,6 +2244,197 @@
         }
       }
     },
+    "/api/newsletter/subscribe": {
+      "post": {
+        "summary": "Ask to receive the newsletter",
+        "responses": {
+          "200": {
+            "description": "A confirmation may be sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/orders": {
+      "get": {
+        "summary": "List the latest sales",
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminOrder"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/orders/{id}/refund": {
+      "post": {
+        "summary": "Refund a sale in full",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Refunded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/orders/{id}/ship": {
+      "post": {
+        "summary": "Mark a physical sale as shipped",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "trackingNumber": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "required": [
+                  "trackingNumber"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Shipped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/verification": {
       "get": {
         "summary": "Tell if this session already gave its code",
@@ -2176,6 +2742,63 @@
                       "amount",
                       "currency",
                       "currentPeriodEnd"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/subscribers": {
+      "get": {
+        "summary": "List the confirmed addresses of the newsletter",
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "email": {
+                        "type": "string"
+                      },
+                      "locale": {
+                        "type": "string"
+                      },
+                      "confirmedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "email",
+                      "locale",
+                      "confirmedAt"
                     ]
                   }
                 }

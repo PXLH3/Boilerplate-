@@ -4,12 +4,15 @@ import { locales } from "@repo/config/site";
 import {
   account,
   billingCustomer,
+  billingProfile,
   emailLog,
   file,
   freeAccess,
   invitation,
   member,
+  newsletterSubscriber,
   organization,
+  salesOrder,
   session,
   subscription,
   ticket,
@@ -118,6 +121,9 @@ export const accountRoutes = createRouter()
         tickets,
         messages,
         emails,
+        billingProfiles,
+        orders,
+        newsletter,
       ] = await db.batch([
         db
           .select({
@@ -167,6 +173,12 @@ export const accountRoutes = createRouter()
           .from(ticketMessage)
           .where(and(eq(ticketMessage.authorId, userId), eq(ticketMessage.fromSupport, false))),
         db.select().from(emailLog).where(eq(emailLog.recipient, c.var.user.email.toLowerCase())),
+        db.select().from(billingProfile).where(inArray(billingProfile.organizationId, ownedIds)),
+        db.select().from(salesOrder).where(inArray(salesOrder.organizationId, ownedIds)),
+        db
+          .select({ email: newsletterSubscriber.email, createdAt: newsletterSubscriber.createdAt })
+          .from(newsletterSubscriber)
+          .where(eq(newsletterSubscriber.email, c.var.user.email.toLowerCase())),
       ]);
       c.header("content-disposition", 'attachment; filename="account-export.json"');
       return c.json(
@@ -181,6 +193,9 @@ export const accountRoutes = createRouter()
           tickets,
           messages,
           emails,
+          billingProfiles,
+          orders,
+          newsletter,
         },
         200,
       );
@@ -192,17 +207,26 @@ export const accountRoutes = createRouter()
       path: "/",
       summary: "Delete the account, its organizations, files and subscriptions",
       middleware: [requireSession, denyImpersonation] as const,
-      request: { body: jsonBody(z.object({ password: z.string().min(1) })) },
+      // Empty for an account without password, which must then have just signed in.
+      request: { body: jsonBody(z.object({ password: z.string() })) },
       responses: { 200: json(okSchema, "The account is deleted"), ...errorResponses },
     }),
     async (c) => {
       const { db, auth } = c.var;
       const { id: userId, email } = c.var.user;
       const { password } = c.req.valid("json");
-      try {
-        await auth.api.verifyPassword({ body: { password }, headers: c.req.raw.headers });
-      } catch {
-        throw new ApiError(400, "account.wrong_password");
+      const [credential] = await db
+        .select({ id: account.id })
+        .from(account)
+        .where(and(eq(account.userId, userId), eq(account.providerId, "credential")));
+      if (credential) {
+        try {
+          await auth.api.verifyPassword({ body: { password }, headers: c.req.raw.headers });
+        } catch {
+          throw new ApiError(400, "account.wrong_password");
+        }
+      } else if (Date.now() - c.var.session.createdAt.getTime() > 10 * 60 * 1000) {
+        throw new ApiError(403, "account.sign_in_again");
       }
 
       const ownedIds = await findOrganizationsToDelete(c.var.db, userId);
@@ -225,6 +249,7 @@ export const accountRoutes = createRouter()
         db.delete(invitation).where(eq(invitation.email, email)),
         db.delete(user).where(eq(user.id, userId)),
         db.delete(emailLog).where(eq(emailLog.recipient, email.toLowerCase())),
+        db.delete(newsletterSubscriber).where(eq(newsletterSubscriber.email, email.toLowerCase())),
       ]);
       return c.json({ ok: true as const }, 200);
     },

@@ -79,6 +79,8 @@ const router = createBrowserRouter([
               { path: "emails", lazy: adminPage("EmailsPage") },
               { path: "tests", lazy: adminPage("ExperimentsPage") },
               { path: "system", lazy: adminPage("SystemPage") },
+              { path: "orders", lazy: adminPage("OrdersPage") },
+              { path: "newsletter", lazy: adminPage("NewsletterPage") },
             ],
           },
           { path: "*", Component: NotFoundPage },

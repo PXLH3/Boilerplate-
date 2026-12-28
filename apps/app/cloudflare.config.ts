@@ -1,3 +1,4 @@
+import { jurisdiction } from "@repo/config/commerce";
 import { getEnvironment, getUrls, site } from "@repo/config/site";
 import { bindings, defineConfig, triggers } from "cf/config";
 import * as entrypoint from "./src/server/index.ts" with { type: "cf-worker" };
@@ -32,9 +33,12 @@ export default defineConfig(({ mode }) => {
         // `cf d1 migrations apply` only accepts a UUID, so the local database has a fixed one.
         DB: bindings.d1({
           name: `${site.slug}-${environment}`,
-          ...(isLocal && { id: localDatabaseId }),
+          ...(isLocal ? { id: localDatabaseId } : { jurisdiction }),
         }),
-        FILES: bindings.r2({ name: `${site.slug}-files-${environment}` }),
+        FILES: bindings.r2({
+          name: `${site.slug}-files-${environment}`,
+          ...(!isLocal && { jurisdiction }),
+        }),
         EMAIL: bindings.sendEmail({ allowedSenderAddresses: [site.senderEmail] }),
         AUTH_RATE_LIMIT: bindings.rateLimit({
           namespace: "1001",
@@ -52,6 +56,9 @@ export default defineConfig(({ mode }) => {
         ACCESS_AUD: bindings.secret(),
         // Addresses allowed in the admin panel, separated by commas.
         ADMIN_EMAILS: bindings.secret(),
+        // Only read when `features.googleSignIn` is on. Set them to any value otherwise.
+        GOOGLE_CLIENT_ID: bindings.secret(),
+        GOOGLE_CLIENT_SECRET: bindings.secret(),
       },
     },
   };

@@ -5,6 +5,8 @@ export { CustomersPage } from "./customers.tsx";
 export { EmailsPage } from "./emails.tsx";
 export { ExperimentsPage } from "./experiments.tsx";
 export { AdminLayout } from "./layout.tsx";
+export { NewsletterPage } from "./newsletter.tsx";
+export { OrdersPage } from "./orders.tsx";
 export { OverviewPage } from "./overview.tsx";
 export { PaymentsPage } from "./payments.tsx";
 export { SystemPage } from "./system.tsx";

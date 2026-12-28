@@ -1,4 +1,6 @@
 ---
+import { commerce, products } from "@repo/config/commerce";
+import { features } from "@repo/config/features";
 import { type PlanId, plans } from "@repo/config/plans";
 import { type Locale, site } from "@repo/config/site";
 import { formatBytes, formatMoney } from "@repo/i18n/format";
@@ -19,6 +21,7 @@ const planTexts: Record<PlanId, { name: string; description: string }> = {
   pro: { name: m.plan_pro_name(...text), description: m.plan_pro_description(...text) },
 };
 const format = (cents: number) => formatMoney(cents, site.currency, locale);
+const lifetime = features.oneTimePurchases && products.find((product) => product.id === "lifetime");
 ---
 
 <Base
@@ -60,5 +63,16 @@ const format = (cents: number) => formatMoney(cents, site.currency, locale);
       ))
     }
   </ul>
-  <p class="mt-6 text-sm text-muted-foreground">{m.pricing_tax(...text)}</p>
+  {
+    lifetime && (
+      <p class="mt-6">
+        <a class="underline" href={getAppUrl("/billing", locale)}>
+          {m.product_lifetime(...text)} : {format(lifetime.price)}
+        </a>
+      </p>
+    )
+  }
+  <p class="mt-6 text-sm text-muted-foreground">
+    {commerce.automaticTax ? m.pricing_tax(...text) : m.pricing_vat_exempt(...text)}
+  </p>
 </Base>

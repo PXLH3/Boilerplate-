@@ -11,6 +11,7 @@ import type { Database } from "@repo/db";
 import * as schema from "@repo/db/schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { admin, organization } from "better-auth/plugins";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -39,14 +40,21 @@ export function getUserLocale(user: object): Locale {
  */
 export async function ensurePersonalOrganization(
   db: Database,
-  user: { id: string; name: string },
+  user: {
+    id: string;
+    name: string;
+    accountType?: string | null | undefined;
+    companyName?: string | null | undefined;
+  },
 ): Promise<string> {
   const organizationId = `personal-${user.id}`;
+  const type = user.accountType === "company" ? "company" : "individual";
+  const name = (type === "company" && user.companyName) || user.name;
   const createdAt = new Date();
   await db.batch([
     db
       .insert(schema.organization)
-      .values({ id: organizationId, slug: organizationId, name: user.name, createdAt })
+      .values({ id: organizationId, slug: organizationId, name, createdAt })
       .onConflictDoNothing(),
     db
       .insert(schema.member)
@@ -57,6 +65,10 @@ export async function ensurePersonalOrganization(
         role: "owner",
         createdAt,
       })
+      .onConflictDoNothing(),
+    db
+      .insert(schema.billingProfile)
+      .values({ organizationId, type, legalName: name })
       .onConflictDoNothing(),
   ]);
   return organizationId;
@@ -93,6 +105,14 @@ async function grantAdminRole(env: Env, db: Database, userId: string): Promise<v
     );
 }
 
+/** Stops an address of `ADMIN_EMAILS` from signing in without its password. */
+async function refuseAdmin(env: Env, db: Database, userId: string): Promise<void> {
+  const [user] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
+  if (user && getAdminEmails(env).includes(user.email.toLowerCase())) {
+    throw new APIError("FORBIDDEN", { message: "Admins sign in with their password" });
+  }
+}
+
 /**
  * Configures Better Auth: email and password, organizations and the platform `admin` role.
  * Created for each request, because the bindings only exist during a request.
@@ -115,6 +135,19 @@ export function createAuth({ env, db, waitUntil }: AuthContext) {
     },
     user: {
       additionalFields: {
+        accountType: {
+          type: "string",
+          required: true,
+          defaultValue: "individual",
+          validator: { input: z.enum(schema.accountTypes) },
+        },
+        companyName: {
+          type: "string",
+          required: false,
+          validator: { input: z.string().trim().max(200) },
+        },
+        /** Set by the server when the account is created. */
+        termsAcceptedAt: { type: "date", required: false, input: false },
         locale: {
           type: "string",
           required: true,
@@ -131,6 +164,14 @@ export function createAuth({ env, db, waitUntil }: AuthContext) {
       sendResetPassword: ({ user, url }) =>
         sendEmail(env, user.email, resetPasswordEmail(getUserLocale(user), url)),
     },
+    ...(features.googleSignIn && {
+      socialProviders: {
+        google: {
+          clientId: env.GOOGLE_CLIENT_ID ?? "",
+          clientSecret: env.GOOGLE_CLIENT_SECRET ?? "",
+        },
+      },
+    }),
     emailVerification: {
       sendOnSignUp: true,
       sendOnSignIn: true,
@@ -141,6 +182,7 @@ export function createAuth({ env, db, waitUntil }: AuthContext) {
     databaseHooks: {
       user: {
         create: {
+          before: async (user) => ({ data: { ...user, termsAcceptedAt: new Date() } }),
           after: async (user) => {
             await ensurePersonalOrganization(db, user);
           },
@@ -148,8 +190,10 @@ export function createAuth({ env, db, waitUntil }: AuthContext) {
       },
       session: {
         create: {
-          before: async (session) => {
+          before: async (session, context) => {
             await grantAdminRole(env, db, session.userId);
+            // The admin panel wants a password before its code: Google alone is not enough.
+            if (context?.path?.startsWith("/callback")) await refuseAdmin(env, db, session.userId);
             return {
               data: {
                 ...session,

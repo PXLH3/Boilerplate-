@@ -1,15 +1,23 @@
 import { createDatabase, type Database } from "@repo/db";
-import { emailLog, errorLog } from "@repo/db/schema";
-import { lt } from "drizzle-orm";
+import { emailLog, errorLog, newsletterSubscriber } from "@repo/db/schema";
+import { and, isNull, lt } from "drizzle-orm";
 import { saveDailyKpis } from "./lib/metrics.ts";
 
 const dayMs = 24 * 60 * 60 * 1000;
 
-/** Deletes the logs that are too old: emails after 90 days, errors after 30. */
+/** Deletes old logs: emails after 90 days, errors after 30, unconfirmed subscriptions after 7. */
 export async function purgeLogs(db: Database, now: Date): Promise<void> {
   await db.batch([
     db.delete(emailLog).where(lt(emailLog.createdAt, new Date(now.getTime() - 90 * dayMs))),
     db.delete(errorLog).where(lt(errorLog.createdAt, new Date(now.getTime() - 30 * dayMs))),
+    db
+      .delete(newsletterSubscriber)
+      .where(
+        and(
+          isNull(newsletterSubscriber.confirmedAt),
+          lt(newsletterSubscriber.createdAt, new Date(now.getTime() - 7 * dayMs)),
+        ),
+      ),
   ]);
 }
 

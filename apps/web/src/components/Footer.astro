@@ -1,8 +1,11 @@
 ---
+import { features } from "@repo/config/features";
 import { type Locale, site } from "@repo/config/site";
 import { m } from "@repo/i18n/messages";
 import { getPath } from "../lib/urls.ts";
+import CookieBanner from "./CookieBanner.astro";
 import LanguageSwitcher from "./LanguageSwitcher.astro";
+import Newsletter from "./Newsletter.astro";
 
 /** Legal links and language choice. */
 interface Props {
@@ -16,6 +19,7 @@ const year = String(new Date().getFullYear());
 ---
 
 <footer class="mt-16 border-t">
+  {features.newsletter && <Newsletter locale={locale} />}
   <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 p-4 text-sm">
     <span class="mr-auto text-muted-foreground">
       {m.site_footer_rights({ year, name: site.name }, { locale })}
@@ -26,6 +30,17 @@ const year = String(new Date().getFullYear());
     <a class="py-2 hover:underline" href={getPath("/legal/terms", locale)}>
       {m.site_footer_terms({}, { locale })}
     </a>
+    <a class="py-2 hover:underline" href={getPath("/legal/notice", locale)}>
+      {m.site_footer_legal({}, { locale })}
+    </a>
+    {
+      features.cookieBanner && (
+        <button type="button" class="py-2 hover:underline" data-cookies-open>
+          {m.cookies_settings({}, { locale })}
+        </button>
+      )
+    }
     <LanguageSwitcher locale={locale} path={path} translations={translations} />
   </div>
 </footer>
+{features.cookieBanner && <CookieBanner locale={locale} />}

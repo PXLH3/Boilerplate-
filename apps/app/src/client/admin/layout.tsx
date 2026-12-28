@@ -1,3 +1,4 @@
+import { features } from "@repo/config/features";
 import { m } from "@repo/i18n/messages";
 import { Button } from "@repo/ui/button";
 import { Card, CardTitle } from "@repo/ui/card";
@@ -85,6 +86,8 @@ function Panel() {
     { to: "/admin", label: m.admin_nav_overview() },
     { to: "/admin/customers", label: m.admin_nav_customers() },
     { to: "/admin/payments", label: m.admin_nav_payments() },
+    { to: "/admin/orders", label: m.admin_nav_orders() },
+    ...(features.newsletter ? [{ to: "/admin/newsletter", label: m.admin_nav_newsletter() }] : []),
     { to: "/admin/tickets", label: m.admin_nav_tickets() },
     { to: "/admin/emails", label: m.admin_nav_emails() },
     { to: "/admin/tests", label: m.admin_nav_tests() },

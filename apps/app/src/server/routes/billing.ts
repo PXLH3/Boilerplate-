@@ -1,12 +1,31 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { intervals, paidPlanIds, planIds } from "@repo/config/plans";
-import { getEnvironment, getUrls } from "@repo/config/site";
-import { billingCustomer, freeAccess, subscription } from "@repo/db/schema";
+import { commerce, productIds, products } from "@repo/config/commerce";
+import { features } from "@repo/config/features";
+import { getLookupKey, intervals, paidPlanIds, planIds } from "@repo/config/plans";
+import { getEnvironment, getUrls, site } from "@repo/config/site";
+import type { Database } from "@repo/db";
+import {
+  accountTypes,
+  billingCustomer,
+  billingProfile,
+  freeAccess,
+  orderKinds,
+  orderStatuses,
+  salesOrder,
+  subscription,
+} from "@repo/db/schema";
 import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { activeStatuses, getActivePlan } from "../lib/access.ts";
 import { getUserLocale } from "../lib/auth.ts";
 import { ApiError } from "../lib/errors.ts";
-import { createRouter, dateSchema, errorResponses, json, jsonBody } from "../lib/router.ts";
+import {
+  createRouter,
+  dateSchema,
+  errorResponses,
+  json,
+  jsonBody,
+  okSchema,
+} from "../lib/router.ts";
 import { createStripe, getOrCreateCustomer, getPriceId } from "../lib/stripe.ts";
 import {
   denyImpersonation,
@@ -31,6 +50,35 @@ const billingSchema = z
     freeAccessEndsAt: dateSchema.nullable(),
   })
   .openapi("Billing");
+
+const profileSchema = z
+  .object({
+    type: z.enum(accountTypes),
+    legalName: z.string().trim().max(200),
+    address: z.string().trim().max(300),
+    postalCode: z.string().trim().max(20),
+    city: z.string().trim().max(100),
+    country: z.string().regex(/^([A-Z]{2})?$/),
+    vatNumber: z.string().trim().max(30),
+    registrationNumber: z.string().trim().max(50),
+  })
+  .openapi("BillingProfile");
+
+const orderSchema = z
+  .object({
+    id: z.string(),
+    kind: z.enum(orderKinds),
+    item: z.string(),
+    amount: z.number(),
+    tax: z.number(),
+    refunded: z.number(),
+    currency: z.string(),
+    status: z.enum(orderStatuses),
+    invoiceUrl: z.string().nullable(),
+    trackingNumber: z.string().nullable(),
+    createdAt: dateSchema,
+  })
+  .openapi("Order");
 
 const urlSchema = z.object({ url: z.url() }).openapi("Redirect");
 
@@ -107,6 +155,12 @@ export const billingRoutes = createRouter()
       const { planId, interval } = c.req.valid("json");
       const stripe = createStripe(c.env);
 
+      const [previous] = await db
+        .select({ id: subscription.id })
+        .from(subscription)
+        .where(eq(subscription.organizationId, organizationId))
+        .limit(1);
+      const trialDays = previous ? 0 : commerce.trialDays;
       const [active] = await db
         .select({ id: subscription.id })
         .from(subscription)
@@ -125,14 +179,164 @@ export const billingRoutes = createRouter()
         mode: "subscription",
         customer,
         locale: getUserLocale(user),
-        line_items: [{ price: await getPriceId(stripe, planId, interval), quantity: 1 }],
+        line_items: [
+          { price: await getPriceId(stripe, getLookupKey(planId, interval)), quantity: 1 },
+        ],
         allow_promotion_codes: true,
-        subscription_data: { metadata: { organizationId } },
+        ...(await checkoutTaxOptions(db, organizationId)),
+        subscription_data: {
+          metadata: { organizationId },
+          ...(trialDays > 0 && { trial_period_days: trialDays }),
+        },
         success_url: `${returnUrl}?checkout=success`,
         cancel_url: returnUrl,
       });
       if (!checkout.url) throw new Error("Stripe returned a Checkout session without an address");
       return c.json({ url: checkout.url }, 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/purchase",
+      summary: "Open a Stripe Checkout page to buy a product once",
+      middleware: [requireSession, denyImpersonation, requireMember, requireManager] as const,
+      request: { body: jsonBody(z.object({ productId: z.enum(productIds) })) },
+      responses: { 200: json(urlSchema, "Address of the Checkout page"), ...errorResponses },
+    }),
+    async (c) => {
+      const { db, user } = c.var;
+      const { organizationId } = c.var.membership;
+      const { productId } = c.req.valid("json");
+      const product = products.find(({ id }) => id === productId);
+      const physical = product?.physical ?? false;
+      if (!product || !features.oneTimePurchases || (physical && !features.shipping)) {
+        throw new ApiError(404, "not_found");
+      }
+      // A lifetime access is bought once.
+      if (product.plan && (await getActivePlan(db, organizationId)) === product.plan) {
+        throw new ApiError(409, "billing.already_subscribed");
+      }
+      const stripe = createStripe(c.env);
+      const customer = await getOrCreateCustomer(db, stripe, organizationId, user.email);
+      const returnUrl = `${getUrls(getEnvironment(c.env.ENVIRONMENT)).app}/billing`;
+      const checkout = await stripe.checkout.sessions.create({
+        mode: "payment",
+        customer,
+        locale: getUserLocale(user),
+        line_items: [{ price: await getPriceId(stripe, productId), quantity: 1 }],
+        allow_promotion_codes: true,
+        ...(await checkoutTaxOptions(db, organizationId)),
+        invoice_creation: { enabled: true },
+        metadata: { organizationId, productId },
+        ...(physical && {
+          shipping_address_collection: {
+            allowed_countries: [...commerce.shippingCountries],
+          },
+          shipping_options: [
+            {
+              shipping_rate_data: {
+                type: "fixed_amount" as const,
+                display_name: "Standard",
+                fixed_amount: { amount: commerce.shippingPrice, currency: site.currency },
+                tax_behavior: "inclusive" as const,
+              },
+            },
+          ],
+        }),
+        success_url: `${returnUrl}?checkout=success`,
+        cancel_url: returnUrl,
+      });
+      if (!checkout.url) throw new Error("Stripe returned a Checkout session without an address");
+      return c.json({ url: checkout.url }, 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/orders",
+      summary: "List the purchases and invoices of the active organization",
+      middleware: [requireSession, requireMember, requireManager] as const,
+      responses: { 200: json(z.array(orderSchema), "Newest first"), ...errorResponses },
+    }),
+    async (c) => {
+      const rows = await c.var.db
+        .select()
+        .from(salesOrder)
+        .where(eq(salesOrder.organizationId, c.var.membership.organizationId))
+        .orderBy(desc(salesOrder.createdAt))
+        .limit(100);
+      return c.json(
+        rows.map((row) => orderSchema.parse({ ...row, createdAt: row.createdAt.toISOString() })),
+        200,
+      );
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/profile",
+      summary: "Get who the active organization is on its invoices",
+      middleware: [requireSession, requireMember] as const,
+      responses: { 200: json(profileSchema, "Empty fields when unknown"), ...errorResponses },
+    }),
+    async (c) => {
+      const [profile] = await c.var.db
+        .select()
+        .from(billingProfile)
+        .where(eq(billingProfile.organizationId, c.var.membership.organizationId));
+      // A team created after signup has no profile yet: it is a company.
+      return c.json(
+        profileSchema.parse(
+          profile ?? {
+            type: "company",
+            legalName: "",
+            address: "",
+            postalCode: "",
+            city: "",
+            country: "",
+            vatNumber: "",
+            registrationNumber: "",
+          },
+        ),
+        200,
+      );
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "put",
+      path: "/profile",
+      summary: "Change who the active organization is on its invoices",
+      middleware: [requireSession, denyImpersonation, requireMember, requireManager] as const,
+      request: { body: jsonBody(profileSchema) },
+      responses: { 200: json(okSchema, "Saved"), ...errorResponses },
+    }),
+    async (c) => {
+      const { db } = c.var;
+      const { organizationId } = c.var.membership;
+      const profile = c.req.valid("json");
+      await db
+        .insert(billingProfile)
+        .values({ organizationId, ...profile })
+        .onConflictDoUpdate({ target: billingProfile.organizationId, set: profile });
+      const [customer] = await db
+        .select()
+        .from(billingCustomer)
+        .where(eq(billingCustomer.organizationId, organizationId));
+      // Stripe prints these on the next invoices.
+      if (customer && c.env.STRIPE_SECRET_KEY) {
+        await createStripe(c.env).customers.update(customer.stripeCustomerId, {
+          name: profile.legalName,
+          address: {
+            line1: profile.address,
+            postal_code: profile.postalCode,
+            city: profile.city,
+            country: profile.country,
+          },
+        });
+      }
+      return c.json({ ok: true as const }, 200);
     },
   )
   .openapi(
@@ -157,3 +361,21 @@ export const billingRoutes = createRouter()
       return c.json({ url }, 200);
     },
   );
+
+/**
+ * Address and tax options shared by both kinds of Checkout. A company can also give its VAT
+ * number when Stripe computes the tax.
+ */
+async function checkoutTaxOptions(db: Database, organizationId: string) {
+  const [profile] = await db
+    .select({ type: billingProfile.type })
+    .from(billingProfile)
+    .where(eq(billingProfile.organizationId, organizationId));
+  return {
+    billing_address_collection: "required" as const,
+    customer_update: { address: "auto" as const, name: "auto" as const },
+    automatic_tax: { enabled: commerce.automaticTax },
+    ...(commerce.automaticTax &&
+      profile?.type !== "individual" && { tax_id_collection: { enabled: true } }),
+  };
+}

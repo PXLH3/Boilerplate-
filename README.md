@@ -57,6 +57,14 @@ Set `BETTER_AUTH_SECRET` in `apps/app/.dev.vars` to the result of `openssl rand 
 
 **The admin panel** is at `/admin`. Put your address in `ADMIN_EMAILS` in `apps/app/.dev.vars`, restart, then sign in again with that confirmed account. The panel asks for a code sent by email: in local, read it in the stored emails like the confirmation link.
 
+**Selling.** `packages/config/src/commerce.ts` sets the tax mode, the trial, the products and the shipping. `features.ts` turns on one-time purchases, shipping, the newsletter, the cookie banner and Google sign-in. In Stripe:
+
+- create every price with `tax_behavior=inclusive`, with the lookup keys `pro_month`, `pro_year`, `lifetime` and `merch`;
+- send the webhook `customer.subscription.*`, `invoice.*`, `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `charge.refunded`;
+- with `automaticTax`, turn on Stripe Tax and register each country where you owe tax.
+
+Fill `site.legal` in `packages/config` before going live.
+
 ### Commands
 
 | Command                                 | Use                                               |

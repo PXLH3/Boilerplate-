@@ -14,6 +14,7 @@ import { adminAuditLogRoutes } from "./routes/admin/audit-log.ts";
 import { adminCustomerRoutes } from "./routes/admin/customers.ts";
 import { adminExperimentRoutes } from "./routes/admin/experiments.ts";
 import { adminKpiRoutes } from "./routes/admin/kpis.ts";
+import { adminOrderRoutes } from "./routes/admin/orders.ts";
 import { adminSystemRoutes } from "./routes/admin/system.ts";
 import { adminTicketRoutes } from "./routes/admin/tickets.ts";
 import { adminVerificationRoutes } from "./routes/admin/verification.ts";
@@ -23,6 +24,7 @@ import { billingRoutes } from "./routes/billing.ts";
 import { experimentRoutes } from "./routes/experiments.ts";
 import { fileRoutes } from "./routes/files.ts";
 import { healthRoutes } from "./routes/health.ts";
+import { newsletterRoutes } from "./routes/newsletter.ts";
 import { ticketRoutes } from "./routes/tickets.ts";
 import { webhookRoutes } from "./routes/webhooks.ts";
 
@@ -41,10 +43,10 @@ app.use("/api/*", secureHeaders(), async (c, next) => {
 });
 
 // Stripe calls from its own servers: its signature replaces these two checks.
-// The public site calls the A/B test from another origin: its routes check that origin.
+// The public site calls the A/B test and the newsletter from another origin: they check it.
 app.use("/api/*", async (c, next) => {
-  const isExempt = ["/api/webhooks/", "/api/experiments/"].some((path) =>
-    c.req.path.startsWith(path),
+  const isExempt = ["/api/webhooks/", "/api/experiments/", "/api/newsletter/subscribe"].some(
+    (path) => c.req.path.startsWith(path),
   );
   if (isExempt) return next();
   return csrf()(c, next);
@@ -66,6 +68,8 @@ const routes = app
   .route("/api/tickets", ticketRoutes)
   .route("/api/webhooks", webhookRoutes)
   .route("/api/experiments", experimentRoutes)
+  .route("/api/newsletter", newsletterRoutes)
+  .route("/api/admin/orders", adminOrderRoutes)
   .route("/api/admin/verification", adminVerificationRoutes)
   .route("/api/admin", adminSystemRoutes)
   .route("/api/admin/experiments", adminExperimentRoutes)

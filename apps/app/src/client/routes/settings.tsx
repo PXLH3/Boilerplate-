@@ -1,3 +1,4 @@
+import { features } from "@repo/config/features";
 import type { Locale } from "@repo/config/site";
 import { m } from "@repo/i18n/messages";
 import { setLocale } from "@repo/i18n/runtime";
@@ -177,7 +178,13 @@ function DeleteCard() {
       <p className="mb-4 text-sm">{m.settings_delete_body()}</p>
       <form className="space-y-4" onSubmit={(event) => remove.mutate(readForm(event)("password"))}>
         <Field label={m.settings_password_current()}>
-          <Input name="password" type="password" autoComplete="current-password" required />
+          {/* An account created with Google has no password. */}
+          <Input
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required={!features.googleSignIn}
+          />
         </Field>
         <ErrorAlert error={remove.error} />
         <Button type="submit" variant="destructive" disabled={remove.isPending}>

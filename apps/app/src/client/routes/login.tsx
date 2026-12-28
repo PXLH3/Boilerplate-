@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router";
 import { AuthLayout } from "../components/AuthLayout.tsx";
 import { ErrorAlert } from "../components/ErrorAlert.tsx";
 import { Field } from "../components/Field.tsx";
+import { GoogleButton } from "../components/GoogleButton.tsx";
 import { Turnstile } from "../components/Turnstile.tsx";
 import { useProtectedForm } from "../hooks/use-protected-form.ts";
 import { authClient, callAuth, withTurnstile } from "../lib/auth.ts";
@@ -46,6 +47,7 @@ export function LoginPage() {
           {m.login_submit()}
         </Button>
       </form>
+      <GoogleButton redirect={redirect} />
       <p className="mt-4 text-sm">
         <Link className="underline" to="/forgot-password">
           {m.login_forgot()}

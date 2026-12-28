@@ -1,21 +1,22 @@
+import { products } from "@repo/config/commerce";
 import { type PlanId, plans } from "@repo/config/plans";
 import type { Database } from "@repo/db";
-import { freeAccess, type SubscriptionStatus, subscription } from "@repo/db/schema";
-import { and, eq, gt, inArray, isNull } from "drizzle-orm";
+import { freeAccess, type SubscriptionStatus, salesOrder, subscription } from "@repo/db/schema";
+import { and, eq, gt, inArray, isNull, ne } from "drizzle-orm";
 
 /** Statuses that give access. `past_due` does too, while Stripe retries the card. */
 export const activeStatuses: SubscriptionStatus[] = ["active", "trialing", "past_due"];
 
 /**
- * Decides which plan an organization has: the highest one among its Stripe subscription and the
- * free access offered by an admin, otherwise `free`. Nothing else may decide it.
+ * Decides which plan an organization has: the highest one among its Stripe subscription, the
+ * lifetime products it bought and the free access offered by an admin, otherwise `free`. Nothing else may decide it.
  */
 export async function getActivePlan(
   db: Database,
   organizationId: string,
   now = new Date(),
 ): Promise<PlanId> {
-  const [subscriptions, offers] = await db.batch([
+  const [subscriptions, offers, purchases] = await db.batch([
     db
       .select({ planId: subscription.planId })
       .from(subscription)
@@ -35,7 +36,21 @@ export async function getActivePlan(
           gt(freeAccess.endsAt, now),
         ),
       ),
+    db
+      .select({ item: salesOrder.item })
+      .from(salesOrder)
+      .where(
+        and(
+          eq(salesOrder.organizationId, organizationId),
+          eq(salesOrder.kind, "one_time"),
+          ne(salesOrder.status, "refunded"),
+        ),
+      ),
   ]);
   const active = new Set<PlanId>([...subscriptions, ...offers].map(({ planId }) => planId));
+  for (const { item } of purchases) {
+    const plan = products.find((product) => product.id === item)?.plan;
+    if (plan) active.add(plan);
+  }
   return plans.findLast(({ id }) => active.has(id))?.id ?? "free";
 }

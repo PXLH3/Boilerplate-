@@ -1,0 +1,35 @@
+---
+import { type Locale, site } from "@repo/config/site";
+import { m } from "@repo/i18n/messages";
+import Legal from "./Legal.astro";
+
+/** Legal notice, filled from `packages/config`. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const text = [{}, { locale }] as const;
+const missing = `[${m.legal_to_complete(...text)}]`;
+const { company, legalForm, address, registration, vatNumber, director, host } = site.legal;
+const publisher = {
+  company: company || missing,
+  legalForm: legalForm || missing,
+  address: address || missing,
+  registration: registration || missing,
+  vatNumber: vatNumber || missing,
+  director: director || missing,
+  email: site.supportEmail,
+};
+---
+
+<Legal
+  title={m.legal_title(...text)}
+  description={m.legal_description({ name: site.name }, { locale })}
+  locale={locale}
+  path="/legal/notice"
+  sections={[
+    { title: m.legal_publisher_title(...text), body: m.legal_publisher_body(publisher, { locale }) },
+    { title: m.legal_host_title(...text), body: host },
+  ]}
+/>

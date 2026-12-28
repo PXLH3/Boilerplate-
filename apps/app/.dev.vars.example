@@ -20,3 +20,7 @@ ACCESS_AUD=
 # Addresses allowed in the admin panel, separated by commas. Empty: nobody can open it.
 # The account must be confirmed. It gets the admin role at its next sign-in.
 ADMIN_EMAILS=
+
+# Only read when `features.googleSignIn` is on. Redirect URI: <app>/api/auth/callback/google
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=

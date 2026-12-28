@@ -14,8 +14,10 @@ import { Button } from "@repo/ui/button";
 import { Card, CardTitle } from "@repo/ui/card";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
+import { BillingProfile } from "../components/BillingProfile.tsx";
 import { ErrorAlert } from "../components/ErrorAlert.tsx";
 import { Loaded, Page } from "../components/Page.tsx";
+import { Orders, Products } from "../components/Purchases.tsx";
 import { isManager, useAccount } from "../hooks/use-account.ts";
 import { api, call } from "../lib/api.ts";
 import { intervalNames, planNames } from "../lib/plans.ts";
@@ -104,6 +106,9 @@ export function BillingPage() {
                   </div>
                 </Card>
               ))}
+            {canManage && <Products plan={plan} />}
+            {canManage && <Orders />}
+            <BillingProfile canManage={canManage} />
           </>
         )}
       </Loaded>

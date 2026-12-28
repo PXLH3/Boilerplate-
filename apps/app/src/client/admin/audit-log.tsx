@@ -30,6 +30,8 @@ const actionNames: Record<AuditAction, () => string> = {
   "admin.sign_in": m.audit_admin_sign_in,
   "experiment.start": m.audit_experiment_start,
   "experiment.stop": m.audit_experiment_stop,
+  "order.refund": m.audit_order_refund,
+  "order.ship": m.audit_order_ship,
 };
 
 /** Number of rows in a full page of the API. A shorter page is the last one. */

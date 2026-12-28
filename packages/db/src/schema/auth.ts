@@ -20,6 +20,9 @@ export const user = sqliteTable("user", {
   banned: integer("banned", { mode: "boolean" }).default(false),
   banReason: text("ban_reason"),
   banExpires: integer("ban_expires", { mode: "timestamp_ms" }),
+  accountType: text("account_type").default("individual").notNull(),
+  companyName: text("company_name"),
+  termsAcceptedAt: integer("terms_accepted_at", { mode: "timestamp_ms" }),
   locale: text("locale").default("en").notNull(),
 });
 

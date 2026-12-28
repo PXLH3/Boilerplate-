@@ -1,0 +1,36 @@
+---
+import type { Locale } from "@repo/config/site";
+import { m } from "@repo/i18n/messages";
+import { buttonVariants } from "@repo/ui/button";
+import { getAppUrl } from "../lib/urls.ts";
+
+/** Signup to the newsletter, confirmed by email. */
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const action = getAppUrl("/api/newsletter/subscribe", locale).split("?")[0];
+---
+
+<form class="mx-auto flex max-w-5xl flex-wrap items-end gap-2 p-4" data-newsletter={action}>
+  <input type="hidden" name="locale" value={locale} />
+  <label class="flex flex-col gap-1 text-sm">
+    <span>{m.newsletter_email({}, { locale })}</span>
+    <input type="email" name="email" required class="min-h-9 rounded-md border bg-background px-3" />
+  </label>
+  <button type="submit" class={buttonVariants()}>{m.newsletter_submit({}, { locale })}</button>
+  <p hidden class="w-full text-sm" role="status">{m.newsletter_sent({}, { locale })}</p>
+</form>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>("[data-newsletter]");
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const body = new URLSearchParams();
+    for (const [name, value] of new FormData(form)) body.set(name, String(value));
+    const response = await fetch(form.dataset.newsletter ?? "", { method: "POST", body });
+    const status = form.querySelector("p");
+    if (response.ok && status) status.hidden = false;
+  });
+</script>

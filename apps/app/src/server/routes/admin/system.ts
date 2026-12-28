@@ -4,13 +4,14 @@ import {
   emailStatuses,
   errorLog,
   file,
+  newsletterSubscriber,
   organization,
   stripeEvent,
   subscription,
   subscriptionStatuses,
   user,
 } from "@repo/db/schema";
-import { count, desc, eq, gt, sql } from "drizzle-orm";
+import { count, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { createRouter, dateSchema, errorResponses, json } from "../../lib/router.ts";
 
 /** Rows shown by each list. */
@@ -153,6 +154,36 @@ export const adminSystemRoutes = createRouter()
         .limit(listSize);
       return c.json(
         rows.map((row) => ({ ...row, currentPeriodEnd: row.currentPeriodEnd.toISOString() })),
+        200,
+      );
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "get",
+      path: "/subscribers",
+      summary: "List the confirmed addresses of the newsletter",
+      responses: {
+        200: json(
+          z.array(z.object({ email: z.string(), locale: z.string(), confirmedAt: dateSchema })),
+          "Newest first",
+        ),
+        ...errorResponses,
+      },
+    }),
+    async (c) => {
+      const rows = await c.var.db
+        .select()
+        .from(newsletterSubscriber)
+        .where(isNotNull(newsletterSubscriber.confirmedAt))
+        .orderBy(desc(newsletterSubscriber.confirmedAt))
+        .limit(5000);
+      return c.json(
+        rows.map(({ email, locale, confirmedAt }) => ({
+          email,
+          locale,
+          confirmedAt: (confirmedAt as Date).toISOString(),
+        })),
         200,
       );
     },

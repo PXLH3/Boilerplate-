@@ -38,6 +38,16 @@ it("creates what is missing, then migrates the new database by its ID", async ()
   expect(account.commands.at(-1)).toContain(`d1 migrations apply id-of-${database} `);
 });
 
+it("creates the database and the bucket in the European jurisdiction", async () => {
+  const account = createAccount([], []);
+  await provision(account.run, "staging");
+  const created = account.commands.filter((command) => command.includes("create"));
+  expect(created).toEqual([
+    expect.stringContaining("--jurisdiction eu"),
+    expect.stringContaining("--cf-r2-jurisdiction eu"),
+  ]);
+});
+
 it("creates nothing the second time", async () => {
   const account = createAccount([database], [bucket]);
   await provision(account.run, "staging");

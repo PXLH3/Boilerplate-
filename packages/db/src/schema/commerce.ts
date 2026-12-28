@@ -1,0 +1,79 @@
+import type { Locale } from "@repo/config/site";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { organization } from "./auth.ts";
+import { createdAt, id, timestamp } from "./columns.ts";
+
+export const accountTypes = ["individual", "company"] as const;
+export type AccountType = (typeof accountTypes)[number];
+
+/** Who an organization is for invoices: a person or a company. */
+export const billingProfile = sqliteTable("billing_profile", {
+  organizationId: text("organization_id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  type: text("type").$type<AccountType>().notNull(),
+  legalName: text("legal_name").notNull().default(""),
+  address: text("address").notNull().default(""),
+  postalCode: text("postal_code").notNull().default(""),
+  city: text("city").notNull().default(""),
+  /** ISO 3166-1 alpha-2 code, or empty. */
+  country: text("country").notNull().default(""),
+  vatNumber: text("vat_number").notNull().default(""),
+  registrationNumber: text("registration_number").notNull().default(""),
+});
+
+export const orderStatuses = ["paid", "partially_refunded", "refunded"] as const;
+export type OrderStatus = (typeof orderStatuses)[number];
+export const orderKinds = ["one_time", "subscription"] as const;
+export type OrderKind = (typeof orderKinds)[number];
+
+/**
+ * One sale, written by the webhook. It has no foreign key on purpose: accounting law keeps it
+ * after the account is deleted.
+ */
+export const salesOrder = sqliteTable(
+  "sales_order",
+  {
+    id: id(),
+    organizationId: text("organization_id").notNull(),
+    kind: text("kind").$type<OrderKind>().notNull(),
+    /** Stripe Checkout session or invoice, so that a repeated event records nothing twice. */
+    stripeId: text("stripe_id").notNull().unique(),
+    paymentIntentId: text("payment_intent_id"),
+    /** Product or plan id. */
+    item: text("item").notNull(),
+    /** Paid amount and its tax, in cents. */
+    amount: integer("amount").notNull(),
+    tax: integer("tax").notNull(),
+    refunded: integer("refunded").notNull().default(0),
+    currency: text("currency").notNull(),
+    status: text("status").$type<OrderStatus>().notNull().default("paid"),
+    buyerName: text("buyer_name").notNull(),
+    buyerEmail: text("buyer_email").notNull(),
+    invoiceUrl: text("invoice_url"),
+    /** Postal address of a physical product, `null` for anything else. */
+    shippingAddress: text("shipping_address"),
+    shippedAt: timestamp("shipped_at"),
+    trackingNumber: text("tracking_number"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("sales_order_organization_id_idx").on(table.organizationId, table.createdAt),
+    index("sales_order_created_at_idx").on(table.createdAt),
+    index("sales_order_payment_intent_idx").on(table.paymentIntentId),
+  ],
+);
+
+/** Address that asked for the newsletter. Not sent anything before `confirmedAt`. */
+export const newsletterSubscriber = sqliteTable(
+  "newsletter_subscriber",
+  {
+    email: text("email").primaryKey(),
+    locale: text("locale").$type<Locale>().notNull(),
+    /** Secret of the confirmation and unsubscribe links. */
+    token: text("token").notNull().unique(),
+    confirmedAt: timestamp("confirmed_at"),
+    createdAt: createdAt(),
+  },
+  (table) => [index("newsletter_subscriber_created_at_idx").on(table.createdAt)],
+);

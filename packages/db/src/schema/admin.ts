@@ -19,10 +19,19 @@ export const auditActions = [
   "admin.sign_in",
   "experiment.start",
   "experiment.stop",
+  "order.refund",
+  "order.ship",
 ] as const;
 export type AuditAction = (typeof auditActions)[number];
 
-export const auditTargets = ["user", "organization", "ticket", "webhook", "experiment"] as const;
+export const auditTargets = [
+  "user",
+  "organization",
+  "ticket",
+  "webhook",
+  "experiment",
+  "order",
+] as const;
 export type AuditTarget = (typeof auditTargets)[number];
 
 /**

@@ -3,6 +3,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 /** Every error code of the API. The front end translates each one in `client/lib/errors.ts`. */
 export const errorCodes = [
   "account.owns_team",
+  "account.sign_in_again",
   "account.wrong_password",
   "admin.access_required",
   "admin.code_required",

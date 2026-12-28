@@ -15,6 +15,16 @@ export const site = {
   senderEmail: "hello@example.com",
   /** Currency of all plans and KPIs, as an ISO 4217 code in lower case, like Stripe. */
   currency: "eur",
+  /** Legal notice of the publisher. Fill every field before going live. */
+  legal: {
+    company: "",
+    legalForm: "",
+    address: "",
+    registration: "",
+    vatNumber: "",
+    director: "",
+    host: "Cloudflare, Inc., 101 Townsend St, San Francisco, CA 94107, USA",
+  },
 };
 
 /** The three environments of the project. Vite calls `local` "development", Vitest calls it "test". */

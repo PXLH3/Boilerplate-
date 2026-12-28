@@ -2,4 +2,14 @@
 export const features = {
   /** Shows teams and roles, and lets owners invite members. */
   teams: true,
+  /** Sells the `products` of `commerce.ts`, paid once. */
+  oneTimePurchases: true,
+  /** Sells physical products: shipping address, fixed rate and manual tracking. */
+  shipping: false,
+  /** Signup form of the newsletter in the footer of the public site. */
+  newsletter: false,
+  /** Asks for consent. Turn it on the day a tracker is added. */
+  cookieBanner: false,
+  /** Needs the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` secrets. */
+  googleSignIn: false,
 };
