@@ -8,6 +8,7 @@
       "!packages/db/saas/migrations",
       "!packages/db/src/schema/auth.ts",
       "!docs/generated",
+      "!boilerplate.json",
       "!**/*.svg",
       "!.claude/skills"
     ]

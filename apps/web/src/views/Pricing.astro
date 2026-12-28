@@ -1,10 +1,11 @@
 ---
 import { commerce, products } from "@repo/config/commerce";
 import { features } from "@repo/config/features";
-import { type PlanId, plans } from "@repo/config/plans";
+import { plans } from "@repo/config/plans";
 import { type Locale, site } from "@repo/config/site";
 import { formatBytes, formatMoney } from "@repo/i18n/format";
 import { m } from "@repo/i18n/messages";
+import { planDescriptions, planNames, productNames } from "@repo/i18n/names";
 import { buttonVariants } from "@repo/ui/button";
 import Base from "../layouts/Base.astro";
 import { getAppUrl } from "../lib/urls.ts";
@@ -16,12 +17,10 @@ interface Props {
 
 const { locale } = Astro.props;
 const text = [{}, { locale }] as const;
-const planTexts: Record<PlanId, { name: string; description: string }> = {
-  free: { name: m.plan_free_name(...text), description: m.plan_free_description(...text) },
-  pro: { name: m.plan_pro_name(...text), description: m.plan_pro_description(...text) },
-};
 const format = (cents: number) => formatMoney(cents, site.currency, locale);
-const lifetime = features.oneTimePurchases && products.find((product) => product.id === "lifetime");
+const soldOnce = features.oneTimePurchases
+  ? products.filter(({ physical }) => !physical || features.shipping)
+  : [];
 ---
 
 <Base
@@ -36,8 +35,8 @@ const lifetime = features.oneTimePurchases && products.find((product) => product
     {
       plans.map(({ id, prices, limits }) => (
         <li class="flex flex-col rounded-lg border p-6">
-          <h2 class="text-xl font-semibold">{planTexts[id].name}</h2>
-          <p class="mt-2 text-muted-foreground">{planTexts[id].description}</p>
+          <h2 class="text-xl font-semibold">{planNames[id](...text)}</h2>
+          <p class="mt-2 text-muted-foreground">{planDescriptions[id](...text)}</p>
           <p class="mt-6">
             <span class="text-3xl font-bold">{format(prices?.month ?? 0)}</span>{" "}
             {m.interval_month(...text)}
@@ -57,20 +56,20 @@ const lifetime = features.oneTimePurchases && products.find((product) => product
             class:list={[buttonVariants({ variant: prices ? "default" : "outline" }), "mt-auto"]}
             href={getAppUrl("/signup", locale)}
           >
-            {m.pricing_choose({ plan: planTexts[id].name }, { locale })}
+            {m.pricing_choose({ plan: planNames[id](...text) }, { locale })}
           </a>
         </li>
       ))
     }
   </ul>
   {
-    lifetime && (
+    soldOnce.map(({ id, price }) => (
       <p class="mt-6">
         <a class="underline" href={getAppUrl("/billing", locale)}>
-          {m.product_lifetime(...text)} : {format(lifetime.price)}
+          {productNames[id](...text)} : {format(price)}
         </a>
       </p>
-    )
+    ))
   }
   <p class="mt-6 text-sm text-muted-foreground">
     {commerce.automaticTax ? m.pricing_tax(...text) : m.pricing_vat_exempt(...text)}

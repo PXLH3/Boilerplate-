@@ -2,7 +2,16 @@ import { auditLog, session } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Browser, createUser, db, password, readError, type TestUser, upload } from "./helpers.ts";
+import {
+  Browser,
+  createUser,
+  db,
+  paidPlan,
+  password,
+  readError,
+  type TestUser,
+  upload,
+} from "./helpers.ts";
 import { createCustomer, fakeSubscription, mockStripe, sendEvent } from "./stripe.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -116,7 +125,11 @@ describe("customers", () => {
     const admin = await createUser({ admin: true });
     const customer = await createUser();
     const path = `/api/admin/customers/${customer.id}`;
-    const offer = { organizationId: customer.organizationId, planId: "pro", reason: "Beta tester" };
+    const offer = {
+      organizationId: customer.organizationId,
+      planId: paidPlan,
+      reason: "Beta tester",
+    };
     const past = await admin.browser.send("POST", `${path}/free-access`, {
       body: { ...offer, endsAt: "2020-01-01T00:00:00.000Z" },
     });
@@ -128,7 +141,7 @@ describe("customers", () => {
     });
     const readPlan = async () =>
       (await customer.browser.ok<{ plan: string }>("GET", "/api/billing")).plan;
-    expect(await readPlan()).toBe("pro");
+    expect(await readPlan()).toBe(paidPlan);
 
     const detail = await admin.browser.ok<{
       organizations: { freeAccess: { id: string }[] }[];
@@ -177,7 +190,7 @@ describe("impersonation", () => {
     const customer = await createUser();
     await impersonate(admin, customer);
     const attempts: [string, string, unknown?][] = [
-      ["POST", "/api/billing/checkout", { planId: "pro", interval: "month" }],
+      ["POST", "/api/billing/checkout", { planId: paidPlan, interval: "month" }],
       ["POST", "/api/billing/portal"],
       ["GET", "/api/account/export"],
       ["DELETE", "/api/account", { password }],
@@ -226,7 +239,7 @@ describe("webhook retry", () => {
       [`/v1/subscriptions/${id}`]: fakeSubscription(id, stripeCustomer),
     });
     await admin.browser.ok("POST", `/api/admin/webhooks/${eventId}/retry`);
-    expect(await customer.browser.ok("GET", "/api/billing")).toMatchObject({ plan: "pro" });
+    expect(await customer.browser.ok("GET", "/api/billing")).toMatchObject({ plan: paidPlan });
     expect(await readActions(eventId)).toEqual([{ action: "webhook.retry", actorId: admin.id }]);
   });
 

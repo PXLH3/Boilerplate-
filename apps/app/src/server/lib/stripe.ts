@@ -185,7 +185,7 @@ async function syncPurchase(db: Database, stripe: Stripe, sessionId: string) {
   const session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ["invoice"] });
   if (session.mode !== "payment" || session.payment_status === "unpaid") return;
   const organizationId = await findOrganizationId(db, session.customer);
-  const item = productIds.find((id) => id === session.metadata?.["productId"]);
+  const item = productIds.find((id) => id === session.metadata?.productId);
   if (!organizationId || !item) return;
 
   const shipping = session.collected_information?.shipping_details;
@@ -218,15 +218,18 @@ async function syncPurchase(db: Database, stripe: Stripe, sessionId: string) {
     .onConflictDoNothing();
 }
 
-/** Records the sale of a paid subscription invoice. */
+/** Records the sale of a paid subscription invoice. Throws when its price matches no plan. */
 async function recordSubscriptionSale(
   db: Database,
   stripe: Stripe,
   invoice: Stripe.Invoice,
   organizationId: string,
 ) {
-  if (invoice.parent?.type !== "subscription_details" || !invoice.amount_paid || !invoice.id)
-    return;
+  const subscriptionId = idOf(invoice.parent?.subscription_details?.subscription);
+  if (!subscriptionId || !invoice.amount_paid || !invoice.id) return;
+  const { items } = await stripe.subscriptions.retrieve(subscriptionId);
+  const item = getPlanIdByLookupKey(items.data[0]?.price.lookup_key ?? null);
+  if (!item) throw new Error(`Subscription ${subscriptionId} has a price that matches no plan`);
   const { data } = await stripe.invoicePayments.list({ invoice: invoice.id, limit: 1 });
   await db
     .insert(salesOrder)
@@ -235,7 +238,7 @@ async function recordSubscriptionSale(
       kind: "subscription",
       stripeId: invoice.id,
       paymentIntentId: idOf(data[0]?.payment.payment_intent),
-      item: "pro",
+      item,
       amount: invoice.amount_paid,
       tax: (invoice.total_taxes ?? []).reduce((total, tax) => total + tax.amount, 0),
       currency: invoice.currency,

@@ -1,0 +1,27 @@
+# Changelog
+
+What each version of the boilerplate brings to a SaaS. A version always has the sections that apply to it, in this order:
+
+- **Security**: merge it now, in every SaaS.
+- **Action required**: what to do in each SaaS besides the merge, such as a Stripe setting or a new secret.
+- **New**: a new module is off until `features.ts` turns it on.
+- **Fixed**
+
+## 0.9.0 (2026-12-28)
+
+First numbered version. It becomes 1.0.0 once it has run on a real Cloudflare account and taken a test payment on Stripe.
+
+### Action required
+
+- Add the events `charge.dispute.created`, `charge.dispute.updated` and `charge.dispute.closed` to the Stripe webhook. The whole list is in `README.md`.
+
+### New
+
+- Payment disputes: the admin panel shows them with their deadline, a lost one takes back a plan bought for life, and a refund is refused meanwhile.
+- One place for the code, tables, texts and pages of each SaaS: the `saas` folders.
+- `pnpm common:check` refuses a change of the common code in a SaaS.
+- The tests run with every module on, then off.
+
+### Fixed
+
+- A subscription sale is recorded under its own plan, instead of always `pro`.

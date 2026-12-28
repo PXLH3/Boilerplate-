@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { activationAction } from "@repo/config/activation";
 import { features } from "@repo/config/features";
 import { activation, file } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
@@ -72,7 +73,7 @@ describe("files", () => {
     });
   });
 
-  it("records the activation once", async () => {
+  it.runIf(activationAction === "file.uploaded")("records the activation once", async () => {
     const { browser, organizationId } = await createUser();
     await upload(browser);
     await upload(browser);

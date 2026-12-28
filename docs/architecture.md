@@ -13,17 +13,17 @@ Both read `packages/config`, which gives the names and addresses of each environ
 
 Every SaaS starts as a copy of this repository and keeps merging its new versions. So each one leaves the common code alone, and puts what is its own in a `saas` folder that the boilerplate keeps almost empty:
 
-| What                                     | Where                                                    |
-| ---------------------------------------- | -------------------------------------------------------- |
-| Business rules and calls to services     | `apps/app/src/saas/routes.ts`, under `/api/saas`         |
-| Secrets and Cloudflare resources         | `apps/app/src/saas/bindings.ts`                          |
-| Error codes and their messages           | `apps/app/src/saas/errors.ts` and `client/errors.ts`     |
-| Dashboard and other pages of the app     | `apps/app/src/saas/client`                               |
-| Tables and migrations                    | `packages/db/saas`                                       |
-| Texts, its own or replacing a common one | `packages/i18n/saas`                                     |
-| Home page and menu of the public site    | `apps/web/src/saas`                                      |
-| Other public pages and articles          | new files in `apps/web/src/pages` and `src/content/blog` |
-| Colors                                   | `packages/ui/src/saas/theme.css`                         |
+| What                                                                  | Where                                                    |
+| --------------------------------------------------------------------- | -------------------------------------------------------- |
+| Business rules and calls to services                                  | `apps/app/src/saas/routes.ts`, under `/api/saas`         |
+| Secrets and Cloudflare resources                                      | `apps/app/src/saas/bindings.ts`                          |
+| Error codes and their messages                                        | `apps/app/src/saas/errors.ts` and `client/errors.ts`     |
+| Dashboard and other pages of the app                                  | `apps/app/src/saas/client`                               |
+| Tables and migrations                                                 | `packages/db/saas`                                       |
+| Texts, own or replacing a common one, and names of plans and products | `packages/i18n/saas`                                     |
+| Home page and menu of the public site                                 | `apps/web/src/saas`                                      |
+| Other public pages and articles                                       | new files in `apps/web/src/pages` and `src/content/blog` |
+| Colors                                                                | `packages/ui/src/saas/theme.css`                         |
 
 Names that the boilerplate could take later carry a prefix: `saas_` for a table or a text, `saas.` for an error code. The migrations of a SaaS have their own numbers and their own tracking table, `saas_migrations`, and run after the common ones.
 

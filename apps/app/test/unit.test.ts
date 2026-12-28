@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readAskedLocale } from "../src/client/lib/locale.ts";
 import { getSafeRedirect } from "../src/client/lib/redirect.ts";
 import { renderEmail, sendEmail } from "../src/server/lib/email.ts";
+import { paidPlan } from "./helpers.ts";
 
 /** Makes the spaces of `Intl` comparable: it uses several kinds of them. */
 const normalize = (text: string) => text.replace(/\s/g, " ");
@@ -43,7 +44,7 @@ describe("configuration", () => {
   });
 
   it("finds a plan by its lookup key only", () => {
-    expect(getPlanIdByLookupKey(getLookupKey("pro", "year"))).toBe("pro");
+    expect(getPlanIdByLookupKey(getLookupKey(paidPlan, "year"))).toBe(paidPlan);
     expect(getPlanIdByLookupKey("pro_week")).toBeNull();
     expect(getPlanIdByLookupKey(null)).toBeNull();
   });

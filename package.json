@@ -20,9 +20,11 @@
     "openapi": "pnpm i18n && node scripts/generate-openapi.ts",
     "openapi:check": "pnpm i18n && node scripts/generate-openapi.ts --check",
     "secrets:check": "secretlint --secretlintignore .gitignore \"**/*\"",
-    "check": "pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm test && pnpm openapi:check",
+    "common:check": "node scripts/check-common.ts",
+    "check": "pnpm lint && pnpm common:check && pnpm i18n:check && pnpm typecheck && pnpm test && pnpm openapi:check",
     "new-saas": "node scripts/new-saas.ts",
-    "provision": "node scripts/provision.ts"
+    "provision": "node scripts/provision.ts",
+    "release": "node scripts/release.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

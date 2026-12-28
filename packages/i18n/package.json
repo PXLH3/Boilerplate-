@@ -5,6 +5,7 @@
   "exports": {
     "./format": "./src/format.ts",
     "./messages": "./src/paraglide/messages.js",
+    "./names": "./saas/names.ts",
     "./runtime": "./src/paraglide/runtime.js"
   },
   "scripts": {

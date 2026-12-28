@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
+import { getLookupKey } from "@repo/config/plans";
+import { site } from "@repo/config/site";
 import { billingCustomer } from "@repo/db/schema";
 import Stripe from "stripe";
 import { vi } from "vitest";
-import { Browser, db } from "./helpers.ts";
+import { Browser, db, paidPlan } from "./helpers.ts";
 
 const stripe = new Stripe("stripe-test-key");
 
@@ -55,8 +57,8 @@ export function fakeSubscription(id: string, customer: string, overrides: object
           current_period_end: now + 30 * 24 * 60 * 60,
           price: {
             unit_amount: 1900,
-            currency: "eur",
-            lookup_key: "pro_month",
+            currency: site.currency,
+            lookup_key: getLookupKey(paidPlan, "month"),
             recurring: { interval: "month" },
           },
         },

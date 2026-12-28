@@ -3,7 +3,16 @@ import { getUrls } from "@repo/config/site";
 import { newsletterSubscriber } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Browser, createUser, db, readEmails, readError, readLink } from "./helpers.ts";
+import {
+  Browser,
+  createUser,
+  db,
+  lifetimeProduct,
+  physicalProduct,
+  readEmails,
+  readError,
+  readLink,
+} from "./helpers.ts";
 import { mockStripe } from "./stripe.ts";
 
 // Each switch of `features.ts` is tested in the state it has. `pnpm test:modules` runs both.
@@ -23,7 +32,7 @@ function subscribe(email: string) {
 }
 
 /** Tries to buy a product, with a Stripe that accepts everything. */
-async function purchase(productId: string) {
+async function purchase(productId?: string) {
   const { browser } = await createUser();
   const calls = mockStripe({
     "/v1/customers": { id: `cus_${crypto.randomUUID()}` },
@@ -47,31 +56,40 @@ describe("teams", () => {
 });
 
 describe("one-time purchases", () => {
-  it.runIf(features.oneTimePurchases)("opens a payment page when on", async () => {
-    const { response, checkout } = await purchase("lifetime");
-    expect(response.status).toBe(200);
-    expect(checkout).not.toContain("shipping_address_collection");
-  });
+  it.runIf(features.oneTimePurchases && lifetimeProduct)(
+    "opens a payment page when on",
+    async () => {
+      const { response, checkout } = await purchase(lifetimeProduct?.id);
+      expect(response.status).toBe(200);
+      expect(checkout).not.toContain("shipping_address_collection");
+    },
+  );
 
-  it.runIf(!features.oneTimePurchases)("sells nothing when off", async () => {
-    const { response, checkout } = await purchase("lifetime");
+  it.runIf(!features.oneTimePurchases && lifetimeProduct)("sells nothing when off", async () => {
+    const { response, checkout } = await purchase(lifetimeProduct?.id);
     expect(await readError(response)).toEqual(notFound);
     expect(checkout).toBeUndefined();
   });
 });
 
 describe("shipping", () => {
-  it.runIf(features.shipping)("asks for an address when on", async () => {
-    const { response, checkout } = await purchase("merch");
-    expect(response.status).toBe(200);
-    expect(checkout).toContain("shipping_address_collection");
-  });
+  it.runIf(features.oneTimePurchases && features.shipping && physicalProduct)(
+    "asks for an address when on",
+    async () => {
+      const { response, checkout } = await purchase(physicalProduct?.id);
+      expect(response.status).toBe(200);
+      expect(checkout).toContain("shipping_address_collection");
+    },
+  );
 
-  it.runIf(!features.shipping)("sells no physical product when off", async () => {
-    const { response, checkout } = await purchase("merch");
-    expect(await readError(response)).toEqual(notFound);
-    expect(checkout).toBeUndefined();
-  });
+  it.runIf(!features.shipping && physicalProduct)(
+    "sells no physical product when off",
+    async () => {
+      const { response, checkout } = await purchase(physicalProduct?.id);
+      expect(await readError(response)).toEqual(notFound);
+      expect(checkout).toBeUndefined();
+    },
+  );
 });
 
 describe("newsletter", () => {

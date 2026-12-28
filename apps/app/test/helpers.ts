@@ -1,5 +1,7 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { products } from "@repo/config/commerce";
+import { paidPlanIds } from "@repo/config/plans";
 import { getUrls } from "@repo/config/site";
 import { createDatabase } from "@repo/db";
 import worker from "../src/server/index.ts";
@@ -8,6 +10,11 @@ export const origin = getUrls("local").app;
 /** Addresses listed in `ADMIN_EMAILS` for the requests of the tests. */
 export const adminEmails = new Set<string>();
 export const db = createDatabase(env.DB);
+// The plans and the products are the ones of the SaaS, so the tests never name one. A SaaS that
+// sells no such product skips its tests.
+export const paidPlan = paidPlanIds[0];
+export const lifetimeProduct = products.find(({ plan }) => plan);
+export const physicalProduct = products.find(({ physical }) => physical);
 export const password = "correct horse battery";
 
 interface SendOptions {

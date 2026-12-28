@@ -5,6 +5,9 @@ pre-commit:
     - name: lint
       run: pnpm biome check --staged --no-errors-on-unmatched
 
+    - name: common code
+      run: pnpm common:check
+
     - name: translations
       run: pnpm i18n:check
 

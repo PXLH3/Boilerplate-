@@ -8,6 +8,7 @@ import {
 import { site } from "@repo/config/site";
 import { formatDate, formatMoney } from "@repo/i18n/format";
 import { m } from "@repo/i18n/messages";
+import { planNames } from "@repo/i18n/names";
 import { getLocale } from "@repo/i18n/runtime";
 import { Alert } from "@repo/ui/alert";
 import { Button } from "@repo/ui/button";
@@ -20,7 +21,7 @@ import { Loaded, Page } from "../components/Page.tsx";
 import { Orders, Products } from "../components/Purchases.tsx";
 import { isManager, useAccount } from "../hooks/use-account.ts";
 import { api, call } from "../lib/api.ts";
-import { intervalNames, planNames } from "../lib/plans.ts";
+import { intervalNames } from "../lib/plans.ts";
 
 /** Current plan, and the way to Stripe to buy or manage it. */
 export function BillingPage() {

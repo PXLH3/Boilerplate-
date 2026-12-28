@@ -1,5 +1,7 @@
 import { createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { activationAction } from "@repo/config/activation";
+import { site } from "@repo/config/site";
 import {
   activation,
   freeAccess,
@@ -11,7 +13,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { handleScheduled } from "../src/server/cron.ts";
 import { computeKpis } from "../src/server/lib/metrics.ts";
-import { db } from "./helpers.ts";
+import { db, paidPlan } from "./helpers.ts";
 
 const now = new Date("2027-03-15T00:05:00Z");
 const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
@@ -26,17 +28,17 @@ async function addCustomer(
   await db.insert(user).values({ id, name: id, email: `${id}@example.com`, createdAt });
   await db.insert(organization).values({ id: organizationId, slug: id, name: id, createdAt });
   if (options.activated) {
-    await db.insert(activation).values({ organizationId, action: "file.uploaded" });
+    await db.insert(activation).values({ organizationId, action: activationAction });
   }
   if (options.subscription) {
     await db.insert(subscription).values({
       id: `sub-${id}`,
       organizationId,
-      planId: "pro",
+      planId: paidPlan,
       status: "active",
       interval: "month",
       amount: 1900,
-      currency: "eur",
+      currency: site.currency,
       currentPeriodEnd: now,
       cancelAtPeriodEnd: false,
       startedAt: createdAt,
@@ -66,7 +68,7 @@ describe("KPIs", () => {
     });
     await db.insert(freeAccess).values({
       organizationId: "personal-trial",
-      planId: "pro",
+      planId: paidPlan,
       reason: "test",
       endsAt: daysAgo(-10),
       grantedBy: "admin",

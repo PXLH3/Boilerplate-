@@ -1,4 +1,5 @@
 import { products } from "@repo/config/commerce";
+import { site } from "@repo/config/site";
 import { billingProfile, salesOrder, user } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +8,9 @@ import {
   Browser,
   createUser,
   db,
+  lifetimeProduct,
   password,
+  physicalProduct,
   readError,
   readLink,
   type TestUser,
@@ -17,7 +20,7 @@ import { createCustomer, mockStripe, sendEvent } from "./stripe.ts";
 afterEach(() => vi.restoreAllMocks());
 
 /** Pays a product once, as Stripe reports it. */
-async function buy(owner: TestUser, productId: string, extra: object = {}) {
+async function buy(owner: TestUser, productId = "", extra: object = {}) {
   const customer = await createCustomer(owner.organizationId);
   const id = `cs_${crypto.randomUUID()}`;
   const paymentIntent = `pi_${crypto.randomUUID()}`;
@@ -31,7 +34,7 @@ async function buy(owner: TestUser, productId: string, extra: object = {}) {
     payment_intent: paymentIntent,
     amount_total: products.find((product) => product.id === productId)?.price,
     total_details: { amount_tax: 0 },
-    currency: "eur",
+    currency: site.currency,
     invoice: { hosted_invoice_url: "https://invoice.example/1" },
     ...extra,
   };
@@ -69,7 +72,7 @@ describe("accounts of companies and individuals", () => {
   it("is an individual by default, and saves a billing address", async () => {
     const owner = await createUser();
     const profile = await owner.browser.ok<Record<string, string>>("GET", "/api/billing/profile");
-    expect(profile["type"]).toBe("individual");
+    expect(profile.type).toBe("individual");
     const saved = { ...profile, city: "Lyon", country: "FR" };
     expect((await owner.browser.send("PUT", "/api/billing/profile", { body: saved })).status).toBe(
       200,
@@ -86,64 +89,70 @@ describe("accounts of companies and individuals", () => {
 });
 
 describe("one-time purchases", () => {
-  it("gives the plan for life, once, and takes it back when refunded", async () => {
-    const owner = await createUser();
-    const order = await buy(owner, "lifetime");
-    expect(await getActivePlan(db, owner.organizationId)).toBe("pro");
-    const orders = await owner.browser.ok<unknown[]>("GET", "/api/billing/orders");
-    expect(orders).toHaveLength(1);
-    const stranger = await createUser();
-    expect(await stranger.browser.ok("GET", "/api/billing/orders")).toEqual([]);
+  it.runIf(lifetimeProduct)(
+    "gives the plan for life, once, and takes it back when refunded",
+    async () => {
+      const owner = await createUser();
+      const order = await buy(owner, lifetimeProduct?.id);
+      expect(await getActivePlan(db, owner.organizationId)).toBe(lifetimeProduct?.plan);
+      const orders = await owner.browser.ok<unknown[]>("GET", "/api/billing/orders");
+      expect(orders).toHaveLength(1);
+      const stranger = await createUser();
+      expect(await stranger.browser.ok("GET", "/api/billing/orders")).toEqual([]);
 
-    const admin = await createUser({ admin: true });
-    await admin.browser.ok("POST", `/api/admin/orders/${order.id}/refund`);
-    expect(await getActivePlan(db, owner.organizationId)).toBe("free");
-    const again = await admin.browser.send("POST", `/api/admin/orders/${order.id}/refund`);
-    expect(again.status).toBe(404);
-  });
+      const admin = await createUser({ admin: true });
+      await admin.browser.ok("POST", `/api/admin/orders/${order.id}/refund`);
+      expect(await getActivePlan(db, owner.organizationId)).toBe("free");
+      const again = await admin.browser.send("POST", `/api/admin/orders/${order.id}/refund`);
+      expect(again.status).toBe(404);
+    },
+  );
 
-  it("follows a dispute, blocks a second repayment, and takes the plan back when lost", async () => {
-    const owner = await createUser();
-    const order = await buy(owner, "lifetime");
-    const admin = await createUser({ admin: true });
-    const id = `dp_${crypto.randomUUID()}`;
-    /** Reports the state of the dispute, as Stripe does. */
-    const report = (type: string, status: string) => {
-      const dispute = { payment_intent: order.paymentIntentId, status };
-      mockStripe({
-        [`/v1/disputes/${id}`]: { id, ...dispute, evidence_details: { due_by: 1_900_000_000 } },
+  it.runIf(lifetimeProduct)(
+    "follows a dispute, blocks a second repayment, and takes the plan back when lost",
+    async () => {
+      const owner = await createUser();
+      const order = await buy(owner, lifetimeProduct?.id);
+      const admin = await createUser({ admin: true });
+      const id = `dp_${crypto.randomUUID()}`;
+      /** Reports the state of the dispute, as Stripe does. */
+      const report = (type: string, status: string) => {
+        const dispute = { payment_intent: order.paymentIntentId, status };
+        mockStripe({
+          [`/v1/disputes/${id}`]: { id, ...dispute, evidence_details: { due_by: 1_900_000_000 } },
+        });
+        return sendEvent(`evt_${crypto.randomUUID()}`, `charge.dispute.${type}`, { id });
+      };
+      const read = async () => {
+        const orders = await admin.browser.ok<{ id: string }[]>("GET", "/api/admin/orders");
+        return orders.find((row) => row.id === order.id);
+      };
+
+      expect((await report("created", "needs_response")).status).toBe(200);
+      expect(await read()).toMatchObject({
+        disputeStatus: "open",
+        disputeDueAt: "2030-03-17T17:46:40.000Z",
       });
-      return sendEvent(`evt_${crypto.randomUUID()}`, `charge.dispute.${type}`, { id });
-    };
-    const read = async () => {
-      const orders = await admin.browser.ok<{ id: string }[]>("GET", "/api/admin/orders");
-      return orders.find((row) => row.id === order.id);
-    };
+      expect(await getActivePlan(db, owner.organizationId)).toBe(lifetimeProduct?.plan);
+      const refund = await admin.browser.send("POST", `/api/admin/orders/${order.id}/refund`);
+      expect(await readError(refund)).toEqual({ status: 409, code: "order.disputed" });
 
-    expect((await report("created", "needs_response")).status).toBe(200);
-    expect(await read()).toMatchObject({
-      disputeStatus: "open",
-      disputeDueAt: "2030-03-17T17:46:40.000Z",
-    });
-    expect(await getActivePlan(db, owner.organizationId)).toBe("pro");
-    const refund = await admin.browser.send("POST", `/api/admin/orders/${order.id}/refund`);
-    expect(await readError(refund)).toEqual({ status: 409, code: "order.disputed" });
+      await report("updated", "under_review");
+      expect(await read()).toMatchObject({ disputeStatus: "open", disputeDueAt: null });
+      await report("closed", "lost");
+      expect(await read()).toMatchObject({ disputeStatus: "lost" });
+      expect(await getActivePlan(db, owner.organizationId)).toBe("free");
+      await report("closed", "won");
+      expect(await getActivePlan(db, owner.organizationId)).toBe(lifetimeProduct?.plan);
 
-    await report("updated", "under_review");
-    expect(await read()).toMatchObject({ disputeStatus: "open", disputeDueAt: null });
-    await report("closed", "lost");
-    expect(await read()).toMatchObject({ disputeStatus: "lost" });
-    expect(await getActivePlan(db, owner.organizationId)).toBe("free");
-    await report("closed", "won");
-    expect(await getActivePlan(db, owner.organizationId)).toBe("pro");
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      expect((await report("updated", "from_the_future")).status).toBe(500);
+    },
+  );
 
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    expect((await report("updated", "from_the_future")).status).toBe(500);
-  });
-
-  it("ships a physical product once it has an address", async () => {
+  it.runIf(physicalProduct)("ships a physical product once it has an address", async () => {
     const owner = await createUser();
-    const order = await buy(owner, "merch", {
+    const order = await buy(owner, physicalProduct?.id, {
       collected_information: {
         shipping_details: {
           name: "Ada",
@@ -161,9 +170,9 @@ describe("one-time purchases", () => {
     ]);
   });
 
-  it("keeps the sales records when the account is deleted", async () => {
+  it.runIf(lifetimeProduct)("keeps the sales records when the account is deleted", async () => {
     const owner = await createUser();
-    const order = await buy(owner, "lifetime");
+    const order = await buy(owner, lifetimeProduct?.id);
     const data = await owner.browser.ok<{ orders: unknown[] }>("GET", "/api/account/export");
     expect(data.orders).toHaveLength(1);
     const [customer] = data.orders;

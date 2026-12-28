@@ -1,9 +1,9 @@
 import { features } from "@repo/config/features";
-import { failedPayment, freeAccess, stripeEvent, subscription } from "@repo/db/schema";
+import { failedPayment, freeAccess, salesOrder, stripeEvent, subscription } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getActivePlan } from "../src/server/lib/access.ts";
-import { createUser, db, join, readError } from "./helpers.ts";
+import { createUser, db, join, paidPlan, readError } from "./helpers.ts";
 import { createCustomer, fakeSubscription, mockStripe, sendEvent } from "./stripe.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -25,10 +25,34 @@ describe("Stripe webhook", () => {
     const eventId = uniqueId("evt");
 
     expect((await sendEvent(eventId, "customer.subscription.created", { id })).status).toBe(200);
-    expect(await getActivePlan(db, organizationId)).toBe("pro");
+    expect(await getActivePlan(db, organizationId)).toBe(paidPlan);
     expect((await sendEvent(eventId, "customer.subscription.created", { id })).status).toBe(200);
     expect(calls).toHaveLength(1);
     expect(await db.select().from(subscription).where(eq(subscription.id, id))).toHaveLength(1);
+  });
+
+  it("records a paid subscription invoice once, as a sale of its plan", async () => {
+    const { organizationId } = await createUser();
+    const customer = await createCustomer(organizationId);
+    const [id, subscriptionId] = [`in_${crypto.randomUUID()}`, `sub_${crypto.randomUUID()}`];
+    const parent = { subscription_details: { subscription: subscriptionId } };
+    mockStripe({
+      [`/v1/invoices/${id}`]: {
+        id,
+        customer,
+        status: "paid",
+        amount_paid: 1900,
+        currency: "eur",
+        parent,
+      },
+      [`/v1/subscriptions/${subscriptionId}`]: fakeSubscription(subscriptionId, customer),
+      "/v1/invoice_payments": { data: [{ payment: { payment_intent: "pi_1" } }] },
+    });
+    for (const event of ["evt_a", "evt_b"]) {
+      expect((await sendEvent(`${event}_${id}`, "invoice.paid", { id })).status).toBe(200);
+    }
+    const sales = await db.select().from(salesOrder).where(eq(salesOrder.stripeId, id));
+    expect(sales).toMatchObject([{ kind: "subscription", item: paidPlan, amount: 1900 }]);
   });
 
   it("follows the current state in Stripe, whatever the order of the events", async () => {
@@ -57,7 +81,7 @@ describe("Stripe webhook", () => {
 
     mockStripe({ [`/v1/subscriptions/${id}`]: fakeSubscription(id, customer) });
     expect((await sendEvent(eventId, "customer.subscription.created", { id })).status).toBe(200);
-    expect(await getActivePlan(db, organizationId)).toBe("pro");
+    expect(await getActivePlan(db, organizationId)).toBe(paidPlan);
   });
 
   it("refuses an event that is already running, then accepts it after a crash", async () => {
@@ -107,14 +131,14 @@ describe("active plan", () => {
     const endsAt = new Date(Date.now() + 60_000);
     await db
       .insert(freeAccess)
-      .values({ organizationId, planId: "pro", reason: "test", endsAt, grantedBy: id });
-    expect(await getActivePlan(db, organizationId)).toBe("pro");
+      .values({ organizationId, planId: paidPlan, reason: "test", endsAt, grantedBy: id });
+    expect(await getActivePlan(db, organizationId)).toBe(paidPlan);
     expect(await getActivePlan(db, organizationId, new Date(endsAt.getTime() + 1))).toBe("free");
   });
 });
 
 describe("checkout", () => {
-  const choice = { planId: "pro", interval: "month" };
+  const choice = { planId: paidPlan, interval: "month" };
 
   it("opens Stripe in the language of the account", async () => {
     const { browser } = await createUser({ locale: "fr" });

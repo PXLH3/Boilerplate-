@@ -1,6 +1,7 @@
 import { type PaidPlanId, paidPlanIds } from "@repo/config/plans";
 import { formatDate, formatDateTime } from "@repo/i18n/format";
 import { m } from "@repo/i18n/messages";
+import { planNames } from "@repo/i18n/names";
 import { getLocale } from "@repo/i18n/runtime";
 import { Badge } from "@repo/ui/badge";
 import { Button } from "@repo/ui/button";
@@ -15,7 +16,6 @@ import { Field } from "../components/Field.tsx";
 import { Loaded, Page } from "../components/Page.tsx";
 import { api, call } from "../lib/api.ts";
 import { readForm } from "../lib/form.ts";
-import { planNames } from "../lib/plans.ts";
 import { CustomerBadges } from "./customers.tsx";
 import { getStripeCustomerUrl } from "./stripe.ts";
 
