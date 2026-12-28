@@ -86,5 +86,8 @@ export const newsletterSubscriber = sqliteTable(
     confirmedAt: timestamp("confirmed_at"),
     createdAt: createdAt(),
   },
-  (table) => [index("newsletter_subscriber_created_at_idx").on(table.createdAt)],
+  (table) => [
+    index("newsletter_subscriber_created_at_idx").on(table.createdAt),
+    index("newsletter_subscriber_confirmed_at_idx").on(table.confirmedAt),
+  ],
 );

@@ -49,6 +49,7 @@ export const subscription = sqliteTable(
     index("subscription_organization_id_idx").on(table.organizationId),
     index("subscription_status_idx").on(table.status),
     index("subscription_ended_at_idx").on(table.endedAt),
+    index("subscription_started_at_idx").on(table.startedAt),
   ],
 );
 
