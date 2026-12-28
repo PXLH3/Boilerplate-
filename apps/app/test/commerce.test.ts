@@ -1,4 +1,5 @@
 import { products } from "@repo/config/commerce";
+import { features } from "@repo/config/features";
 import { site } from "@repo/config/site";
 import { billingProfile, salesOrder, user } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
@@ -8,6 +9,7 @@ import {
   Browser,
   createUser,
   db,
+  join,
   lifetimeProduct,
   password,
   physicalProduct,
@@ -67,6 +69,30 @@ describe("accounts of companies and individuals", () => {
     });
     const [row] = await db.select().from(user).where(eq(user.email, email));
     expect(row?.termsAcceptedAt).toBeInstanceOf(Date);
+  });
+
+  it("hides the billing profile and its changes from another organization", async () => {
+    const owner = await createUser();
+    const stranger = await createUser();
+    const profile = await owner.browser.ok<object>("GET", "/api/billing/profile");
+    await owner.browser.ok("PUT", "/api/billing/profile", { ...profile, city: "Lyon" });
+    const other = await stranger.browser.ok<object>("GET", "/api/billing/profile");
+    expect(other).toMatchObject({ city: "" });
+    await stranger.browser.ok("PUT", "/api/billing/profile", { ...other, city: "Nice" });
+    expect(await owner.browser.ok("GET", "/api/billing/profile")).toMatchObject({ city: "Lyon" });
+  });
+
+  it.runIf(features.teams)("keeps the sales and the billing profile for managers", async () => {
+    const owner = await createUser();
+    const guest = await createUser();
+    await join(owner, guest);
+    const profile = await guest.browser.ok("GET", "/api/billing/profile");
+    const forbidden = { status: 403, code: "auth.forbidden" };
+    expect(await readError(await guest.browser.send("GET", "/api/billing/orders"))).toEqual(
+      forbidden,
+    );
+    const change = await guest.browser.send("PUT", "/api/billing/profile", { body: profile });
+    expect(await readError(change)).toEqual(forbidden);
   });
 
   it("is an individual by default, and saves a billing address", async () => {

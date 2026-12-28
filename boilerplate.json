@@ -133,7 +133,7 @@
     "apps/app/test/admin.test.ts": "a747c2e201617d196a44056f15ad569e12d0a6d5e5a36012026b952731bde668",
     "apps/app/test/auth.test.ts": "4b23406545918a10ba9811f76e80f58669a748b79accbfb163becda6a8231d43",
     "apps/app/test/billing.test.ts": "92734339dcd82bf9e9125bec326fc4e42da5a19cd4f360781833ba156a48bb43",
-    "apps/app/test/commerce.test.ts": "1584094a13e6f0d561146fb0673a8d9a52574fd5ff0b974d07a726aee6e62921",
+    "apps/app/test/commerce.test.ts": "a90d8469e21856a236f1a578169d532566b2aeecc8bf4c40bf5fb82ffac86505",
     "apps/app/test/env.d.ts": "ebeacb66e56c39ab64ee0998e79208b9aacd6ae9a1893663be456a65a974d5a8",
     "apps/app/test/experiments.test.ts": "54ad7baae7b530d3a064357d98227f83e80488a07f917407f8620f1513be6c89",
     "apps/app/test/files.test.ts": "be8aff6cbfe40b29e75e4b44c3b477fcc42a10f09865bc30964ab15b7fdeb073",
