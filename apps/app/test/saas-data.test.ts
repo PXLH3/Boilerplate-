@@ -6,8 +6,8 @@ import { exportSaasData, saasTables } from "../src/server/lib/saas-data.ts";
 import { createUser, db, password } from "./helpers.ts";
 import { findTableProblems } from "./saas-tables.ts";
 
-/** Table that a SaaS could add. */
-const image = sqliteTable("saas_image", {
+/** Table that a SaaS could add. Its name must stay free for the tests. */
+const example = sqliteTable("saas_test_only", {
   id: integer("id").primaryKey(),
   organizationId: text("organization_id")
     .notNull()
@@ -24,7 +24,7 @@ describe("tables of this SaaS", () => {
 
 describe("rules of a SaaS table", () => {
   it("accepts a table that follows them", () => {
-    expect(findTableProblems(image)).toEqual([]);
+    expect(findTableProblems(example)).toEqual([]);
   });
 
   it("refuses data that an account would leave behind", () => {
@@ -53,7 +53,7 @@ describe("rules of a SaaS table", () => {
 describe("personal data of a SaaS table", () => {
   beforeAll(async () => {
     await env.DB.prepare(
-      `CREATE TABLE IF NOT EXISTS saas_image (id integer PRIMARY KEY, organization_id text NOT NULL
+      `CREATE TABLE IF NOT EXISTS saas_test_only (id integer PRIMARY KEY, organization_id text NOT NULL
        REFERENCES organization(id) ON DELETE CASCADE, created_by text REFERENCES user(id)
        ON DELETE SET NULL, prompt text NOT NULL)`,
     ).run();
@@ -62,17 +62,17 @@ describe("personal data of a SaaS table", () => {
   it("exports the rows of the user only, then deletes them with the account", async () => {
     const [person, other] = [await createUser(), await createUser()];
     const add = (organizationId: string, createdBy: string | null, prompt: string) =>
-      db.insert(image).values({ organizationId, createdBy, prompt });
+      db.insert(example).values({ organizationId, createdBy, prompt });
     await add(person.organizationId, null, "owned");
     await add(other.organizationId, person.id, "created in a team");
     await add(other.organizationId, other.id, "of someone else");
 
-    const exported = () => exportSaasData(db, person.id, [person.organizationId], [image]);
+    const exported = () => exportSaasData(db, person.id, [person.organizationId], [example]);
     expect(await exported()).toMatchObject({
-      saas_image: [{ prompt: "owned" }, { prompt: "created in a team" }],
+      saas_test_only: [{ prompt: "owned" }, { prompt: "created in a team" }],
     });
     await person.browser.ok("DELETE", "/api/account", { password });
-    const left = await db.select().from(image).orderBy(image.id);
+    const left = await db.select().from(example).orderBy(example.id);
     expect(left).toMatchObject([
       { prompt: "created in a team", createdBy: null },
       { prompt: "of someone else", createdBy: other.id },
