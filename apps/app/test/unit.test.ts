@@ -2,6 +2,7 @@ import { getLookupKey, getPlanIdByLookupKey } from "@repo/config/plans";
 import { getEnvironment, getUrls, site } from "@repo/config/site";
 import { formatBytes, formatMoney, formatPercent } from "@repo/i18n/format";
 import { describe, expect, it, vi } from "vitest";
+import { readAskedLocale } from "../src/client/lib/locale.ts";
 import { getSafeRedirect } from "../src/client/lib/redirect.ts";
 import { renderEmail, sendEmail } from "../src/server/lib/email.ts";
 
@@ -19,6 +20,18 @@ describe("getSafeRedirect", () => {
     ["javascript:alert(1)", "/"],
   ])("turns %s into %s", (target, expected) => {
     expect(getSafeRedirect(target, origin)).toBe(expected);
+  });
+});
+
+describe("readAskedLocale", () => {
+  const app = "https://app.example.com";
+  it.each([
+    ["/login?lang=fr", "fr", "/login"],
+    ["/login?redirect=%2Fteam&lang=en#top", "en", "/login?redirect=%2Fteam#top"],
+    ["/login?lang=xx", undefined, "/login"],
+    ["/login?redirect=%2F", undefined, "/login?redirect=%2F"],
+  ])("reads %s once and removes the language", (path, locale, rest) => {
+    expect(readAskedLocale(app + path)).toEqual({ locale, href: app + rest });
   });
 });
 

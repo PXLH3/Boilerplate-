@@ -148,6 +148,9 @@ Stripe is the one exception: payments are outside Cloudflare, so its account and
 
 - [`CLAUDE.md`](./CLAUDE.md): the rules agents follow for architecture, scope, comments, tests, security and Git.
 - [`caveman.md`](./caveman.md): the short reply style agents use in chat.
-- `.claude/`: hooks that block forced pushes and skipped checks, ask before touching secrets or production, and regenerate the API contract when a route changes.
+- `.claude/skills/`: procedures that agents load only when they need them.
+  - `responsive-check`, `merge-audit` and `test-user` belong to this repository.
+  - `/grill-me` questions you before a new project or feature, with the help of `grilling`. `diagnosing-bugs` is a method for hard bugs. Both are unmodified copies from [mattpocock/skills](https://github.com/mattpocock/skills) at commit `688f28b`, under the MIT license.
+- `.claude/hooks/`: hooks that block forced pushes and skipped checks, ask before touching secrets or production, and regenerate the API contract when a route changes.
 
 Code, comments and docs in this repository are written in English. Only the product texts are translated.
