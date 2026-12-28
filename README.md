@@ -33,6 +33,7 @@ packages/config   Name, domain, plans and features
 packages/db       Database schema and migrations
 packages/i18n     English and French texts
 packages/ui       Shared components
+*/saas            Code, tables, texts and home page of one SaaS only
 docs/             Architecture and generated API contract
 scripts/          Setup of a new SaaS
 ```
@@ -74,6 +75,7 @@ Fill `site.legal` in `packages/config` before going live.
 | `pnpm format`                           | Formats the code and fixes what can be            |
 | `pnpm openapi`                          | Regenerates `docs/generated/openapi.json`         |
 | `pnpm --filter @repo/db generate`       | Writes a migration after a schema change          |
+| `pnpm --filter @repo/db generate:saas`  | The same, for the tables of one SaaS              |
 | `pnpm --filter @repo/app auth:generate` | Regenerates the sign-in tables                    |
 
 The quick checks run before every commit. CI runs them again, with Lighthouse and `pnpm audit`.
@@ -88,9 +90,11 @@ The quick checks run before every commit. CI runs them again, with Lighthouse an
    ```
 
 2. Set the plans, the features and the activation action in `packages/config/src`.
-3. Replace the texts of the home page in `packages/i18n/messages`, the first blog post and the images of `apps/web/public` and `apps/app/public/icons`.
-4. **Complete the privacy policy and the terms**, and have them checked. The ones provided are placeholders.
-5. Replace the files card of the dashboard with your own feature.
+3. Write your home page in `apps/web/src/saas/Home.astro`, and replace the first blog post, the colors of `packages/ui/src/saas/theme.css` and the images of `apps/web/public` and `apps/app/public/icons`.
+4. **Complete the privacy policy and the terms**, and have them checked. The ones provided are placeholders. Write yours in `packages/i18n/saas`, with the keys of `packages/i18n/messages` that start with `privacy_` and `terms_`, then set `site.legal.reviewed`.
+5. Replace the files card of the dashboard, in `apps/app/src/saas/client/dashboard.tsx`, with your own feature.
+
+Everything else that is yours has its place too: see [Common code and SaaS code](./docs/architecture.md#common-code-and-saas-code).
 
 ## Go live
 

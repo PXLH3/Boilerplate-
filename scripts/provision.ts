@@ -60,8 +60,10 @@ export async function provision(run: RunCf, environment: RemoteEnvironment): Pro
     console.log(`Created the bucket ${bucketName}.`);
   }
 
-  const migrations = "../../packages/db/migrations";
-  await run(["d1", "migrations", "apply", databaseId, "--dir", migrations]);
+  const apply = ["d1", "migrations", "apply", databaseId, "--dir"];
+  await run([...apply, "../../packages/db/migrations"]);
+  // The tables of this SaaS come second, because they reference the common ones.
+  await run([...apply, "../../packages/db/saas/migrations", "--table", "saas_migrations"]);
   console.log(`${environment} is ready and its migrations are applied.`);
 }
 

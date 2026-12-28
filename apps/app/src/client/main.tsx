@@ -6,12 +6,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
+import { DashboardPage } from "../saas/client/dashboard.tsx";
+import { saasPages } from "../saas/client/pages.ts";
 import { AppLayout } from "./components/AppLayout.tsx";
 import { ApiRequestError } from "./lib/api.ts";
 import { readAskedLocale } from "./lib/locale.ts";
 import { AcceptInvitationPage } from "./routes/accept-invitation.tsx";
 import { BillingPage } from "./routes/billing.tsx";
-import { DashboardPage } from "./routes/dashboard.tsx";
 import { ForgotPasswordPage } from "./routes/forgot-password.tsx";
 import { LoginPage } from "./routes/login.tsx";
 import { ErrorPage, NotFoundPage } from "./routes/not-found.tsx";
@@ -57,6 +58,7 @@ const router = createBrowserRouter([
         Component: AppLayout,
         children: [
           { index: true, Component: DashboardPage },
+          ...saasPages.map(({ path, Component }) => ({ path, Component })),
           { path: "billing", Component: BillingPage },
           { path: "support", Component: SupportPage },
           { path: "settings", Component: SettingsPage },

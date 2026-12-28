@@ -1,4 +1,5 @@
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { saasErrorCodes } from "../../saas/errors.ts";
 
 /** Every error code of the API. The front end translates each one in `client/lib/errors.ts`. */
 export const errorCodes = [
@@ -27,6 +28,7 @@ export const errorCodes = [
   "webhook.in_progress",
   "webhook.invalid_signature",
   "webhook.processing_failed",
+  ...saasErrorCodes,
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];
 

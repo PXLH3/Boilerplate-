@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 /** Tells if a file can change the API contract. */
 export function affectsContract(path: string): boolean {
-  return /\/apps\/app\/src\/server\/(app\.ts|lib\/(errors|router)\.ts|routes\/.+\.ts)$/.test(
+  return /\/apps\/app\/src\/(server\/(app\.ts|lib\/(errors|router)\.ts|routes\/.+\.ts)|saas\/[^/]+\.ts)$/.test(
     path.replaceAll("\\", "/"),
   );
 }

@@ -31,6 +31,26 @@ export function findProblems(reference: Messages, translation: Messages, locale:
   return problems;
 }
 
+/**
+ * Checks the texts of this SaaS against the common ones: each key either replaces a common text,
+ * with the same placeholders, or starts with `saas_`, so that a text added later by the
+ * boilerplate cannot be replaced by accident.
+ */
+export function findSaasProblems(common: Messages, saas: Messages, locale: string): string[] {
+  const replaced = Object.entries(saas).filter(([key]) => key in common);
+  const unknown = Object.keys(saas).filter(
+    (key) => key !== "$schema" && !(key in common) && !key.startsWith("saas_"),
+  );
+  return [
+    ...unknown.map((key) => `${key}: a text of this SaaS must start with saas_`),
+    ...findProblems(
+      Object.fromEntries(replaced.map(([key]) => [key, common[key]])),
+      Object.fromEntries(replaced),
+      `saas/${locale}.json`,
+    ),
+  ];
+}
+
 /** Reads a JSON file of the i18n package. */
 async function readJson(path: string): Promise<Messages> {
   const url = new URL(`../packages/i18n/${path}`, import.meta.url);
@@ -48,6 +68,13 @@ if (import.meta.main) {
   for (const locale of locales) {
     if (locale === defaultLocale) continue;
     problems.push(...findProblems(reference, await readJson(`messages/${locale}.json`), locale));
+  }
+
+  const saasReference = await readJson(`saas/${defaultLocale}.json`);
+  problems.push(...findSaasProblems(reference, saasReference, defaultLocale));
+  for (const locale of locales) {
+    if (locale === defaultLocale) continue;
+    problems.push(...findProblems(saasReference, await readJson(`saas/${locale}.json`), locale));
   }
 
   for (const problem of problems) console.error(problem);

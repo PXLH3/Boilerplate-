@@ -1,4 +1,5 @@
 import { m } from "@repo/i18n/messages";
+import { saasErrorMessages } from "../../saas/client/errors.ts";
 import type { ErrorCode } from "../../server/lib/errors.ts";
 import { ApiRequestError } from "./api.ts";
 import { AuthRequestError } from "./auth.ts";
@@ -30,6 +31,7 @@ const apiMessages: Record<ErrorCode, () => string> = {
   "webhook.in_progress": m.error_webhook_in_progress,
   "webhook.invalid_signature": m.error_unknown,
   "webhook.processing_failed": m.error_webhook_failed,
+  ...saasErrorMessages,
 };
 
 /** Message of the Better Auth errors that a user can meet. The others show a general message. */

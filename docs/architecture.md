@@ -9,6 +9,24 @@ How the parts work together. The rules to follow are in [`CLAUDE.md`](../CLAUDE.
 
 Both read `packages/config`, which gives the names and addresses of each environment. `cf build --mode <environment>` selects `staging` or `production`. Any other mode is `local`.
 
+## Common code and SaaS code
+
+Every SaaS starts as a copy of this repository and keeps merging its new versions. So each one leaves the common code alone, and puts what is its own in a `saas` folder that the boilerplate keeps almost empty:
+
+| What                                     | Where                                                    |
+| ---------------------------------------- | -------------------------------------------------------- |
+| Business rules and calls to services     | `apps/app/src/saas/routes.ts`, under `/api/saas`         |
+| Secrets and Cloudflare resources         | `apps/app/src/saas/bindings.ts`                          |
+| Error codes and their messages           | `apps/app/src/saas/errors.ts` and `client/errors.ts`     |
+| Dashboard and other pages of the app     | `apps/app/src/saas/client`                               |
+| Tables and migrations                    | `packages/db/saas`                                       |
+| Texts, its own or replacing a common one | `packages/i18n/saas`                                     |
+| Home page and menu of the public site    | `apps/web/src/saas`                                      |
+| Other public pages and articles          | new files in `apps/web/src/pages` and `src/content/blog` |
+| Colors                                   | `packages/ui/src/saas/theme.css`                         |
+
+Names that the boilerplate could take later carry a prefix: `saas_` for a table or a text, `saas.` for an error code. The migrations of a SaaS have their own numbers and their own tracking table, `saas_migrations`, and run after the common ones.
+
 ## A request to the API
 
 1. `app.ts` adds the security headers, opens the database, refuses cross-site requests and applies the rate limit by IP address.
@@ -56,4 +74,4 @@ The home page of the public site asks `/api/experiments/home` for the running te
 
 ## Personal data
 
-`routes/account.ts` holds the export and the deletion of an account. Deleting an account removes its organizations without another member, their files and their Stripe customers, then its rows. Foreign keys delete the dependent rows.
+`routes/account.ts` holds the export and the deletion of an account. Deleting an account removes its organizations without another member, their files and their Stripe customers, then its rows. Foreign keys delete the dependent rows. The tables of `packages/db/saas` are found in their schema, so they are exported without any other code.

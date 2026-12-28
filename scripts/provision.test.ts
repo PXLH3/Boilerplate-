@@ -35,7 +35,11 @@ it("creates what is missing, then migrates the new database by its ID", async ()
   await provision(account.run, "staging");
   expect(account.databases).toContain(database);
   expect(account.buckets).toContain(bucket);
-  expect(account.commands.at(-1)).toContain(`d1 migrations apply id-of-${database} `);
+  const apply = `d1 migrations apply id-of-${database} --dir ../../packages/db`;
+  expect(account.commands.slice(-2)).toEqual([
+    `${apply}/migrations`,
+    `${apply}/saas/migrations --table saas_migrations`,
+  ]);
 });
 
 it("creates the database and the bucket in the European jurisdiction", async () => {

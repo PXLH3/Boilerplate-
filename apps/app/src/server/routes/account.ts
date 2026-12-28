@@ -26,6 +26,7 @@ import { auditEntry } from "../lib/audit.ts";
 import { getUserLocale } from "../lib/auth.ts";
 import { ApiError } from "../lib/errors.ts";
 import { createRouter, errorResponses, json, jsonBody, okSchema } from "../lib/router.ts";
+import { exportSaasData } from "../lib/saas-data.ts";
 import { deleteOrganizationFiles } from "../lib/storage.ts";
 import { createStripe } from "../lib/stripe.ts";
 import { denyImpersonation, requireMember, requireSession } from "../middleware/auth.ts";
@@ -180,6 +181,7 @@ export const accountRoutes = createRouter()
           .from(newsletterSubscriber)
           .where(eq(newsletterSubscriber.email, c.var.user.email.toLowerCase())),
       ]);
+      const saasData = await exportSaasData(db, userId, ownedIds);
       c.header("content-disposition", 'attachment; filename="account-export.json"');
       return c.json(
         {
@@ -196,6 +198,7 @@ export const accountRoutes = createRouter()
           billingProfiles,
           orders,
           newsletter,
+          ...saasData,
         },
         200,
       );
@@ -243,7 +246,8 @@ export const accountRoutes = createRouter()
         for (const id of ownedIds) await deleteOrganizationFiles(c.env.FILES, id);
       }
 
-      // The tables that depend on an organization or a user are deleted by their foreign keys.
+      // The tables that depend on an organization or a user are deleted by their foreign keys,
+      // the ones of `packages/db/saas` included.
       await db.batch([
         db.delete(organization).where(inArray(organization.id, ownedIds)),
         db.delete(invitation).where(eq(invitation.email, email)),

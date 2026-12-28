@@ -1,6 +1,7 @@
 import { jurisdiction } from "@repo/config/commerce";
 import { getEnvironment, getUrls, site } from "@repo/config/site";
 import { bindings, defineConfig, triggers } from "cf/config";
+import { saasBindings } from "./src/saas/bindings.ts";
 import * as entrypoint from "./src/server/index.ts" with { type: "cf-worker" };
 
 /** Also used by the `db:migrate:local` script of `package.json`. */
@@ -59,6 +60,7 @@ export default defineConfig(({ mode }) => {
         // Only read when `features.googleSignIn` is on. Set them to any value otherwise.
         GOOGLE_CLIENT_ID: bindings.secret(),
         GOOGLE_CLIENT_SECRET: bindings.secret(),
+        ...saasBindings,
       },
     },
   };

@@ -3,6 +3,7 @@ import { type Locale, site } from "@repo/config/site";
 import { m } from "@repo/i18n/messages";
 import { buttonVariants } from "@repo/ui/button";
 import { getAppUrl, getPath } from "../lib/urls.ts";
+import { saasLinks } from "../saas/links.ts";
 
 /** Name of the site, main menu and links to the app. */
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 
 const { locale } = Astro.props;
 const links = [
+  ...saasLinks.map(({ path, label }) => ({ href: getPath(path, locale), label: label(locale) })),
   { href: getPath("/pricing", locale), label: m.site_nav_pricing({}, { locale }) },
   { href: getPath("/blog", locale), label: m.site_nav_blog({}, { locale }) },
   { href: getAppUrl("/login", locale), label: m.site_nav_login({}, { locale }) },
@@ -27,7 +29,7 @@ const signup = { href: getAppUrl("/signup", locale), label: m.site_nav_signup({}
     >
       {
         links.map(({ href, label }, index) => (
-          <a class:list={["py-2 hover:underline", index === 1 && "mr-auto"]} href={href}>
+          <a class:list={["py-2 hover:underline", index === links.length - 2 && "mr-auto"]} href={href}>
             {label}
           </a>
         ))

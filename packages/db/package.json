@@ -4,10 +4,12 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./saas": "./saas/schema.ts",
     "./schema": "./src/schema/index.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",
+    "generate:saas": "drizzle-kit generate --config drizzle.saas.config.ts",
     "typecheck": "tsc"
   },
   "dependencies": {

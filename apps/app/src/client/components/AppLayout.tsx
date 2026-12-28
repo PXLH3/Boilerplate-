@@ -7,6 +7,7 @@ import { cn } from "@repo/ui/utils";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { saasPages } from "../../saas/client/pages.ts";
 import { useAccount } from "../hooks/use-account.ts";
 import { ApiRequestError } from "../lib/api.ts";
 import { authClient, callAuth } from "../lib/auth.ts";
@@ -79,6 +80,9 @@ export function AppLayout() {
               >
                 <nav className="flex flex-1 flex-col gap-1 lg:flex-row lg:flex-wrap">
                   <MenuLink to="/" end label={m.nav_dashboard()} />
+                  {saasPages.map(({ path, label }) => (
+                    <MenuLink key={path} to={`/${path}`} label={label()} />
+                  ))}
                   <MenuLink to="/billing" label={m.nav_billing()} />
                   {features.teams && <MenuLink to="/team" label={m.nav_team()} />}
                   <MenuLink to="/support" label={m.nav_support()} />

@@ -17,6 +17,8 @@ export const site = {
   currency: "eur",
   /** Legal notice of the publisher. Fill every field before going live. */
   legal: {
+    /** Hides the warning of the legal pages. Turn it on once their texts are yours and checked. */
+    reviewed: false,
     company: "",
     legalForm: "",
     address: "",

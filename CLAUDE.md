@@ -29,6 +29,12 @@ Commands are in the `package.json` files. Cloudflare projects are configured in 
 - A blog post can exist in one language only. In that case, give it no `hreflang` link and never serve it under the other language.
 - Dashboard, emails and Stripe Checkout use the language saved on the user account.
 
+## Common code and SaaS code
+
+- The code of one SaaS only (its business rules, calls to other services, tables, texts, home page) goes in the `saas` folders listed in `docs/architecture.md`. In the boilerplate, they stay almost empty.
+- In a SaaS, never change the common code: improve it in the boilerplate, then merge its new version. A change made here would conflict with every update.
+- A module enters the boilerplate only if two SaaS can use it. It is off by default in `features.ts`, and its routes answer `not_found` when it is off.
+
 ## Architecture
 
 - The database is the source of truth, then the API, then the front end. Every Hono route declares its inputs and outputs with Zod. The front end uses the typed client and never invents a route or a type.

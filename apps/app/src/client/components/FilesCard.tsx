@@ -6,24 +6,12 @@ import { Card, CardTitle } from "@repo/ui/card";
 import { Table, Td, Th } from "@repo/ui/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
-import { ErrorAlert } from "../components/ErrorAlert.tsx";
-import { Loaded, Page } from "../components/Page.tsx";
-import { useAccount } from "../hooks/use-account.ts";
 import { api, call } from "../lib/api.ts";
-
-/** Home page of the app. Replace the files with the main feature of your product. */
-export function DashboardPage() {
-  const account = useAccount();
-  return (
-    <Page title={m.dashboard_title()}>
-      {account.data && <p>{m.dashboard_welcome({ name: account.data.user.name })}</p>}
-      <FilesCard />
-    </Page>
-  );
-}
+import { ErrorAlert } from "./ErrorAlert.tsx";
+import { Loaded } from "./Page.tsx";
 
 /** Files of the organization: list, upload, download and deletion. */
-function FilesCard() {
+export function FilesCard() {
   const locale = getLocale();
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);

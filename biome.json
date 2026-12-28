@@ -5,6 +5,7 @@
     "includes": [
       "**",
       "!packages/db/migrations",
+      "!packages/db/saas/migrations",
       "!packages/db/src/schema/auth.ts",
       "!docs/generated",
       "!**/*.svg",

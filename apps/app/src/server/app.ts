@@ -3,6 +3,7 @@ import { errorLog } from "@repo/db/schema";
 import { csrf } from "hono/csrf";
 import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
+import { saasRoutes } from "../saas/routes.ts";
 import { createAuth } from "./lib/auth.ts";
 import { ApiError } from "./lib/errors.ts";
 import { createRouter } from "./lib/router.ts";
@@ -69,6 +70,7 @@ const routes = app
   .route("/api/webhooks", webhookRoutes)
   .route("/api/experiments", experimentRoutes)
   .route("/api/newsletter", newsletterRoutes)
+  .route("/api/saas", saasRoutes)
   .route("/api/admin/orders", adminOrderRoutes)
   .route("/api/admin/verification", adminVerificationRoutes)
   .route("/api/admin", adminSystemRoutes)
