@@ -5,6 +5,7 @@ import { and, asc, eq, inArray, isNull, lt, ne, or } from "drizzle-orm";
 import { withdrawalNoticeEmail } from "../emails/withdrawal-notice.ts";
 import { withdrawalReceiptEmail } from "../emails/withdrawal-receipt.ts";
 import { activeStatuses } from "./access.ts";
+import { reportError } from "./alerts.ts";
 import { sendEmail } from "./email.ts";
 import { ApiError } from "./errors.ts";
 import { createStripe, syncSubscription } from "./stripe.ts";
@@ -166,7 +167,7 @@ export async function requestWithdrawal(env: Env, db: Database, request: Withdra
   await completeWithdrawal(env, db, saved);
 }
 
-/** Does what remains after a request. A failure is logged and left to the next daily job. */
+/** Does what remains after a request. A failure is reported and left to the next daily job. */
 async function completeWithdrawal(env: Env, db: Database, request: Withdrawal): Promise<void> {
   const results = await Promise.allSettled([
     acknowledge(env, db, request),
@@ -174,7 +175,7 @@ async function completeWithdrawal(env: Env, db: Database, request: Withdrawal): 
   ]);
   for (const result of results) {
     if (result.status === "rejected") {
-      console.error(`The withdrawal ${request.id} is not complete`, result.reason);
+      await reportError(db, result.reason, { method: "JOB", route: "completeWithdrawal" });
     }
   }
 }

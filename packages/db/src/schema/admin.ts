@@ -110,19 +110,25 @@ export const emailLog = sqliteTable(
   ],
 );
 
-/** Unexpected error of the API. Holds no message, which could contain personal data. */
+/** Unexpected error of the API or of a job. Holds no message, which could contain personal data. */
 export const errorLog = sqliteTable(
   "error_log",
   {
     id: id(),
+    /** HTTP method, or the kind of a job such as `CRON` and `WORKFLOW`. */
     method: text("method").notNull(),
-    /** Pattern of the route, such as `/api/files/:id`, never the real address. */
+    /** Pattern of the route, such as `/api/files/:id`, never the real address. Name of a job. */
     route: text("route").notNull(),
     name: text("name").notNull(),
     createdAt: createdAt(),
   },
   (table) => [index("error_log_created_at_idx").on(table.createdAt)],
 );
+
+/** Alert emailed to the admins. The next one tells what happened after it. */
+export const alert = sqliteTable("alert", { id: id(), createdAt: createdAt() }, (table) => [
+  index("alert_created_at_idx").on(table.createdAt),
+]);
 
 /** Texts of one version of the home page. */
 export interface VariantTexts {

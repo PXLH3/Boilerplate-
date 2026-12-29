@@ -1,9 +1,9 @@
 import { createDatabase } from "@repo/db";
-import { errorLog } from "@repo/db/schema";
 import { csrf } from "hono/csrf";
 import { routePath } from "hono/route";
 import { secureHeaders } from "hono/secure-headers";
 import { saasRoutes } from "../saas/routes.ts";
+import { reportError } from "./lib/alerts.ts";
 import { createAuth } from "./lib/auth.ts";
 import { ApiError } from "./lib/errors.ts";
 import { createRouter } from "./lib/router.ts";
@@ -95,12 +95,11 @@ app.onError((error, c) => {
       ? c.json({ code: "auth.forbidden" }, 403)
       : c.json({ code: "request.invalid" }, 400);
   }
-  console.error(error);
   c.executionCtx.waitUntil(
-    createDatabase(c.env.DB)
-      .insert(errorLog)
-      .values({ method: c.req.method, route: routePath(c, -1), name: error.name })
-      .catch((failure) => console.error("The error was not saved", failure)),
+    reportError(createDatabase(c.env.DB), error, {
+      method: c.req.method,
+      route: routePath(c, -1),
+    }),
   );
   return c.json({ code: "internal" }, 500);
 });

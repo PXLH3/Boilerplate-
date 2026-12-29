@@ -5,7 +5,7 @@ How the parts work together. The rules to follow are in [`CLAUDE.md`](../CLAUDE.
 ## Two Workers
 
 - **`apps/web`** serves the public site. Every page is static HTML built by Astro, without a database.
-- **`apps/app`** serves the dashboard as static files, and runs the Hono API for `/api/*`. A cron saves the KPIs of the day before, just after midnight UTC.
+- **`apps/app`** serves the dashboard as static files, and runs the Hono API for `/api/*`. `cron.ts` runs its regular jobs: just after midnight UTC, it saves the KPIs of the day before, erases old logs and follows the withdrawals.
 
 Both read `packages/config`, which gives the names and addresses of each environment. `cf build --mode <environment>` selects `staging` or `production`. Any other mode is `local`.
 
@@ -73,13 +73,19 @@ With `features.imageCheck`, the upload also asks Workers AI about each image, an
 
 ## Long jobs
 
-Cloudflare cancels `waitUntil` 30 seconds after the answer. A longer job is a Workflow: each step is saved, tried again on failure, and can wait for hours. The classes and their settings are in `src/saas`. `workflows.config.ts` declares them with the region of the database, and erases finished instances after 3 days. A Workflow with `schedules` is also the way to add a regular job to a SaaS.
+Cloudflare cancels `waitUntil` 30 seconds after the answer. A longer job is a Workflow: each step is saved, tried again on failure, and can wait for hours. The classes and their settings are in `src/saas`. They extend `ReportedWorkflow`, so that a failure reaches the admins. `workflows.config.ts` declares them with the region of the database, and erases finished instances after 3 days. A Workflow with `schedules` is also the way to add a regular job to a SaaS.
 
 A step can run twice, so it must give the same result the second time. Keep identifiers in its parameters and results, not personal data: read that from D1 or R2.
 
 ## Emails
 
 `email.ts` is the only sender. In production it uses Cloudflare Email Service. Elsewhere it stores the message in R2 under `outbox/`, where tests and developers read it.
+
+## Alerts
+
+`lib/alerts.ts` saves each unexpected error in `error_log`: of the API, of a regular job, or of a Workflow that extends `ReportedWorkflow`. Every ten minutes, a cron emails the addresses of `ADMIN_EMAILS` the errors and the badly processed payments that came since the last alert, at most once per hour. These emails name the route and the kind of error, never its message, which could hold personal data.
+
+Nothing here can tell that the whole service is down, because it would be down too. That takes a monitor outside Cloudflare.
 
 ## Admin panel
 

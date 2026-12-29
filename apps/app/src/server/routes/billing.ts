@@ -17,6 +17,7 @@ import {
 import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { cancellationEmail } from "../emails/cancellation.ts";
 import { activeStatuses, getActivePlan } from "../lib/access.ts";
+import { reportError } from "../lib/alerts.ts";
 import { getUserLocale } from "../lib/auth.ts";
 import { sendEmail } from "../lib/email.ts";
 import { ApiError } from "../lib/errors.ts";
@@ -395,7 +396,7 @@ export const billingRoutes = createRouter()
       // The cancellation is done: a failed email must not make it look refused.
       c.executionCtx.waitUntil(
         sendEmail(c.env, user.email, email).catch((error) =>
-          console.error(`The cancellation of ${current.id} was not confirmed by email`, error),
+          reportError(db, error, { method: "EMAIL", route: "cancellation" }),
         ),
       );
       return c.json({ ok: true as const }, 200);

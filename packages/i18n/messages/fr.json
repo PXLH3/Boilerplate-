@@ -474,5 +474,8 @@
   "terms_withdrawal_how": "Pour l’exercer, utilisez le lien « Renoncer au contrat ici » en bas de chaque page de ce site ou sur votre page de facturation, puis confirmez. Vous recevez un accusé de réception daté par email. Vous pouvez aussi écrire à {email}, avec le formulaire ci-dessous ou avec vos propres mots.",
   "terms_withdrawal_refund": "L’accès lié à l’achat s’arrête tout de suite. Nous remboursons tout ce que vous avez payé pour lui sous 14 jours, avec le même moyen de paiement et sans frais.",
   "terms_withdrawal_parcel": "Pour un produit physique, renvoyez-le sous 14 jours après votre demande, à vos frais. Nous pouvons attendre sa réception, ou la preuve de son envoi, avant de vous rembourser.",
-  "terms_withdrawal_form": "Formulaire de rétractation. À l’attention de {name}, {email} : je vous notifie par la présente ma rétractation du contrat portant sur le service ou le produit suivant : … Commandé ou reçu le : … Mon nom : … Mon adresse : … Date : … Signature, uniquement pour un formulaire sur papier : …"
+  "terms_withdrawal_form": "Formulaire de rétractation. À l’attention de {name}, {email} : je vous notifie par la présente ma rétractation du contrat portant sur le service ou le produit suivant : … Commandé ou reçu le : … Mon nom : … Mon adresse : … Date : … Signature, uniquement pour un formulaire sur papier : …",
+  "email_alert_subject": "{name} : {count} problème(s) à regarder",
+  "email_alert_body": "Voici ce qui a échoué depuis la dernière alerte. La prochaine arrive au plus tôt dans une heure.",
+  "email_alert_action": "Ouvrir la page système"
 }

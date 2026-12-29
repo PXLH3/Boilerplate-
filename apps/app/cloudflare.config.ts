@@ -3,6 +3,7 @@ import { getEnvironment, getUrls, site } from "@repo/config/site";
 import { bindings, defineConfig, triggers } from "cf/config";
 import { saasBindings } from "./src/saas/bindings.ts";
 import * as entrypoint from "./src/server/index.ts" with { type: "cf-worker" };
+import { schedules } from "./src/server/schedules.ts";
 import { declareWorkflows } from "./workflows.config.ts";
 
 /** Also used by the `db:migrate:local` script of `package.json`. */
@@ -27,8 +28,7 @@ export default defineConfig(({ mode }) => {
       workersDev: false,
       // Without this, a preview URL would reach the admin panel without Cloudflare Access.
       previewUrls: false,
-      // Daily KPI snapshot, just after midnight UTC.
-      triggers: [triggers.scheduled({ schedule: "5 0 * * *" })],
+      triggers: Object.values(schedules).map((schedule) => triggers.scheduled({ schedule })),
       exports: declareWorkflows(environment),
       observability: { enabled: true, issues: { enabled: true } },
       env: {

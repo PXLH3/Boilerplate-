@@ -474,5 +474,8 @@
   "terms_withdrawal_how": "To do it, use the link “Withdraw from contract here” at the bottom of each page of this site or on your billing page, then confirm. You receive a dated receipt by email. You can also write to {email}, with the form below or in your own words.",
   "terms_withdrawal_refund": "The access given by the purchase ends at once. We refund everything that you paid for it within 14 days, with the same payment method and at no cost.",
   "terms_withdrawal_parcel": "For a physical product, send it back within 14 days of your request, at your own expense. We can wait until we receive it, or a proof that you sent it, before we refund you.",
-  "terms_withdrawal_form": "Withdrawal form. To {name}, {email}: I hereby give notice that I withdraw from my contract for the following service or product: … Ordered or received on: … My name: … My address: … Date: … Signature, only for a form on paper: …"
+  "terms_withdrawal_form": "Withdrawal form. To {name}, {email}: I hereby give notice that I withdraw from my contract for the following service or product: … Ordered or received on: … My name: … My address: … Date: … Signature, only for a form on paper: …",
+  "email_alert_subject": "{name}: {count} problem(s) to look at",
+  "email_alert_body": "This went wrong since the last alert. The next one comes in an hour at the earliest.",
+  "email_alert_action": "Open the system page"
 }
