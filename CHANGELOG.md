@@ -7,6 +7,17 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.13.0 (2026-12-29)
+
+### Action required
+
+- The privacy page now names Have I Been Pwned. If the SaaS replaces that page, copy `privacy_password_check` into it.
+
+### New
+
+- A new password that appears in a public leak is refused, at signup, on a change and on a reset. The passwords already in use still work.
+- List of the connected devices in the settings, each with a button to sign it out.
+
 ## 0.12.0 (2026-12-29)
 
 ### Action required
