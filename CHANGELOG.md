@@ -7,6 +7,16 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.13.1 (2026-12-29)
+
+### Action required
+
+- Merge this version, not 0.11.0, 0.12.0 or 0.13.0: the check of the common code refuses these three.
+
+### Fixed
+
+- `pnpm release` refuses a common file that is not staged. The list of common files of the last three versions had an old `CHANGELOG.md`.
+
 ## 0.13.0 (2026-12-29)
 
 ### Action required
