@@ -12,4 +12,6 @@ export const features = {
   cookieBanner: false,
   /** Needs the `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` secrets. */
   googleSignIn: false,
+  /** Asks Workers AI to check each uploaded image, and refuses the forbidden ones. */
+  imageCheck: false,
 };

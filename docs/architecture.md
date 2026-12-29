@@ -59,6 +59,8 @@ Checkout or portal → Stripe → webhook → D1 → access.ts
 
 The browser uploads to the API, which checks the size and the quota, writes the content to R2, then the row to D1. If the row fails, the content is deleted. Downloads go through the API, which checks the organization.
 
+With `features.imageCheck`, the upload also asks Workers AI about each image, and refuses it without a clear answer. A SaaS that receives images through its own route calls `isImageAllowed` of `lib/ai.ts` itself, and asks its own questions with `askAboutImages`. Workers AI has no local version: in local, every image is accepted.
+
 ## Long jobs
 
 Cloudflare cancels `waitUntil` 30 seconds after the answer. A longer job is a Workflow: each step is saved, tried again on failure, and can wait for hours. The classes and their settings are in `src/saas`. `workflows.config.ts` declares them with the region of the database, and erases finished instances after 3 days. A Workflow with `schedules` is also the way to add a regular job to a SaaS.

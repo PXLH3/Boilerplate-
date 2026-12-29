@@ -19,6 +19,7 @@ It includes a public site, sign-in, organizations, payments, file storage, suppo
 | Sign-in and organizations | Better Auth                                                                 |
 | Emails                    | Cloudflare Email Service (beta)                                             |
 | Long jobs                 | Cloudflare Workflows, in the code of each SaaS                              |
+| Check of images           | Cloudflare Workers AI, off by default                                       |
 | Languages                 | English and French, with Paraglide                                          |
 | Payments                  | Stripe                                                                      |
 | Protection                | Cloudflare CDN, WAF, Turnstile and Access                                   |
@@ -59,7 +60,7 @@ Set `BETTER_AUTH_SECRET` in `apps/app/.dev.vars` to the result of `openssl rand 
 
 **The admin panel** is at `/admin`. Put your address in `ADMIN_EMAILS` in `apps/app/.dev.vars`, restart, then sign in again with that confirmed account. The panel asks for a code sent by email: in local, read it in the stored emails like the confirmation link.
 
-**Selling.** `packages/config/src/commerce.ts` sets the tax mode, the trial, the products and the shipping. `features.ts` turns on one-time purchases, shipping, the newsletter, the cookie banner and Google sign-in. In Stripe:
+**Selling.** `packages/config/src/commerce.ts` sets the tax mode, the trial, the products and the shipping. `features.ts` turns on one-time purchases, shipping, the newsletter, the cookie banner, Google sign-in and the check of uploaded images. In Stripe:
 
 - create every price with `tax_behavior=inclusive`, with the lookup keys `pro_month`, `pro_year`, `lifetime` and `merch`;
 - send the webhook the events listed in [Go live](#go-live);

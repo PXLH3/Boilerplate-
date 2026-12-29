@@ -1,9 +1,12 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { features } from "@repo/config/features";
 import { getPlan } from "@repo/config/plans";
 import { file } from "@repo/db/schema";
 import { and, desc, eq, sum } from "drizzle-orm";
 import { getActivePlan } from "../lib/access.ts";
+import { isImageAllowed } from "../lib/ai.ts";
 import { ApiError } from "../lib/errors.ts";
+import { detectImageType } from "../lib/images.ts";
 import { recordActivation } from "../lib/metrics.ts";
 import { createRouter, dateSchema, errorResponses, json, okSchema } from "../lib/router.ts";
 import { getFileKey } from "../lib/storage.ts";
@@ -117,6 +120,7 @@ export const fileRoutes = createRouter()
       if ((usage?.total ?? 0) + upload.size > getPlan(plan).limits.storageBytes) {
         throw new ApiError(403, "file.quota_exceeded");
       }
+      if (features.imageCheck) await requireAllowedImage(c.env, upload);
 
       const id = crypto.randomUUID();
       const key = getFileKey(organizationId, id);
@@ -193,6 +197,24 @@ export const fileRoutes = createRouter()
       return c.json({ ok: true as const }, 200);
     },
   );
+
+/**
+ * Refuses a forbidden image, and one in a format that the AI cannot read. Without an answer of the
+ * AI, the image is refused too. Any other kind of file passes.
+ */
+async function requireAllowedImage(env: Env, upload: File): Promise<void> {
+  const content = await upload.arrayBuffer();
+  const type = detectImageType(content);
+  if (!type) {
+    if (upload.type.startsWith("image/")) throw new ApiError(400, "file.unsupported_image");
+    return;
+  }
+  const isAllowed = await isImageAllowed(env, { content, type }).catch((error: unknown) => {
+    console.error(error);
+    throw new ApiError(503, "file.check_unavailable");
+  });
+  if (!isAllowed) throw new ApiError(400, "file.forbidden_image");
+}
 
 /** Finds a file of an organization, or throws `not_found`, even when another one owns it. */
 async function findFile(

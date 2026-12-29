@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
           name: `${site.slug}-files-${environment}`,
           ...(!isLocal && { jurisdiction }),
         }),
+        // Workers AI, called by `src/server/lib/ai.ts`. Free as long as nothing calls it. It has no
+        // local version: declared there, it would ask for a Cloudflare account to start.
+        ...(!isLocal && { AI: bindings.ai() }),
         EMAIL: bindings.sendEmail({ allowedSenderAddresses: [site.senderEmail] }),
         AUTH_RATE_LIMIT: bindings.rateLimit({
           namespace: "1001",
