@@ -13,7 +13,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError } from "better-auth/api";
 import { admin, organization } from "better-auth/plugins";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { invitationEmail } from "../emails/invitation.ts";
 import { resetPasswordEmail } from "../emails/reset-password.ts";
@@ -36,10 +36,11 @@ export function getUserLocale(user: object): Locale {
 }
 
 /**
- * Creates the personal organization of a user if it does not exist, and returns its id.
- * Safe to call again: the ids are derived from the user id, so nothing is created twice.
+ * Creates a personal organization for a user who belongs to none. Does nothing for the others, so
+ * requests at the same time create a single one. `organizationId` must never have been used: the
+ * organization that a user left belongs to its other members, and sales outlive a deleted one.
  */
-export async function ensurePersonalOrganization(
+async function createPersonalOrganization(
   db: Database,
   user: {
     id: string;
@@ -47,47 +48,65 @@ export async function ensurePersonalOrganization(
     accountType?: string | null | undefined;
     companyName?: string | null | undefined;
   },
-): Promise<string> {
-  const organizationId = `personal-${user.id}`;
+  organizationId: string,
+): Promise<void> {
   const type = user.accountType === "company" ? "company" : "individual";
   const name = (type === "company" && user.companyName) || user.name;
   const createdAt = new Date();
+  const memberships = db.select().from(schema.member).where(eq(schema.member.userId, user.id));
+  const members = db
+    .select()
+    .from(schema.member)
+    .where(eq(schema.member.organizationId, organizationId));
+  // A batch is one transaction: nobody can join an organization between two steps.
   await db.batch([
     db
       .insert(schema.organization)
       .values({ id: organizationId, slug: organizationId, name, createdAt })
       .onConflictDoNothing(),
     db
-      .insert(schema.member)
-      .values({
-        id: `owner-${user.id}`,
-        organizationId,
-        userId: user.id,
-        role: "owner",
-        createdAt,
-      })
-      .onConflictDoNothing(),
-    db
       .insert(schema.billingProfile)
       .values({ organizationId, type, legalName: name })
       .onConflictDoNothing(),
+    db.insert(schema.member).select(
+      db
+        .select({
+          id: sql<string>`${crypto.randomUUID()}`.as("id"),
+          organizationId: sql<string>`${organizationId}`.as("organization_id"),
+          userId: schema.user.id,
+          role: sql<string>`'owner'`.as("role"),
+          createdAt: sql<Date>`${createdAt.getTime()}`.as("created_at"),
+        })
+        .from(schema.user)
+        .where(and(eq(schema.user.id, user.id), notExists(memberships))),
+    ),
+    // The user already had one: the organization that nobody joined goes away.
+    db
+      .delete(schema.organization)
+      .where(and(eq(schema.organization.id, organizationId), notExists(members))),
   ]);
-  return organizationId;
 }
 
 /** Returns the first organization that a user joined, after creating a personal one if needed. */
 export async function getDefaultOrganizationId(db: Database, userId: string): Promise<string> {
-  const [membership] = await db
-    .select({ organizationId: schema.member.organizationId })
-    .from(schema.member)
-    .where(eq(schema.member.userId, userId))
-    .orderBy(asc(schema.member.createdAt))
-    .limit(1);
-  if (membership) return membership.organizationId;
+  const findFirst = async () => {
+    const [membership] = await db
+      .select({ organizationId: schema.member.organizationId })
+      .from(schema.member)
+      .where(eq(schema.member.userId, userId))
+      .orderBy(asc(schema.member.createdAt))
+      .limit(1);
+    return membership?.organizationId;
+  };
+  const existing = await findFirst();
+  if (existing) return existing;
 
   const [user] = await db.select().from(schema.user).where(eq(schema.user.id, userId));
   if (!user) throw new Error("Cannot create an organization for an unknown user");
-  return ensurePersonalOrganization(db, user);
+  await createPersonalOrganization(db, user, crypto.randomUUID());
+  const created = await findFirst();
+  if (!created) throw new Error("The personal organization was not created");
+  return created;
 }
 
 /** Gives the platform `admin` role to a confirmed address of `ADMIN_EMAILS` when it signs in. */
@@ -186,7 +205,8 @@ export function createAuth({ env, db, waitUntil }: AuthContext) {
         create: {
           before: async (user) => ({ data: { ...user, termsAcceptedAt: new Date() } }),
           after: async (user) => {
-            await ensurePersonalOrganization(db, user);
+            // `metrics.ts` finds the first organization of a user by this name.
+            await createPersonalOrganization(db, user, `personal-${user.id}`);
           },
         },
       },

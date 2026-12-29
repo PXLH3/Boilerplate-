@@ -139,6 +139,30 @@ describe("organizations", () => {
     expect(response.status).toBe(403);
   });
 
+  it.runIf(features.teams)("never gives a team back to its founder who left it", async () => {
+    const founder = await createUser();
+    const heir = await createUser();
+    await join(founder, heir, "owner");
+    await founder.browser.ok("POST", "/api/auth/organization/leave", {
+      organizationId: founder.organizationId,
+    });
+    // The dashboard sends several requests at once: they must create a single organization.
+    const answers = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        founder.browser.ok<{ organization: { id: string; role: string } }>("GET", "/api/account"),
+      ),
+    );
+    expect(new Set(answers.map(({ organization }) => organization.id)).size).toBe(1);
+    expect(answers[0]?.organization.role).toBe("owner");
+    expect(answers[0]?.organization.id).not.toBe(founder.organizationId);
+
+    const members = await db
+      .select({ userId: member.userId })
+      .from(member)
+      .where(eq(member.organizationId, founder.organizationId));
+    expect(members).toEqual([{ userId: heir.id }]);
+  });
+
   it("never deletes an organization through Better Auth", async () => {
     const owner = await createUser();
     const response = await owner.browser.send("POST", "/api/auth/organization/delete", {

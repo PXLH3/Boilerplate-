@@ -39,7 +39,7 @@ Names that the boilerplate could take later carry a prefix: `saas_` for a table 
 
 ## Sign-in and organizations
 
-Better Auth handles accounts, sessions, organizations and invitations, under `/api/auth/*`. A signup creates a personal organization named `personal-<user ID>`. An email must be confirmed before the first sign-in. Turnstile protects the public forms outside local.
+Better Auth handles accounts, sessions, organizations and invitations, under `/api/auth/*`. A signup creates a personal organization named `personal-<user ID>`. A user who later belongs to none gets a new one, under an ID never used before. An email must be confirmed before the first sign-in. Turnstile protects the public forms outside local.
 
 `packages/db/src/schema/auth.ts` is generated from the options of `server/lib/auth.ts`, through `better-auth.config.ts`.
 

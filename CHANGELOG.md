@@ -7,6 +7,12 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.14.0 (2026-12-29)
+
+### Fixed
+
+- A user whose only organization was the one created at signup, and who left it or was removed from it, became its owner again at the next request. They now get a new organization.
+
 ## 0.13.1 (2026-12-29)
 
 ### Action required
