@@ -9,9 +9,13 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 
 ## 0.14.0 (2026-12-29)
 
+### Security
+
+- A user removed from the organization created at their own signup, and member of no other, became its owner again at the next request. They now get a new organization.
+
 ### Action required
 
-- Each plan of `plans.ts` has a new limit, `members`: people in one organization, pending invitations included. There was none before. Members already there stay, whatever the new limit.
+- Each plan of `plans.ts` has a new limit, `members`: people in one organization, pending invitations included. Until now it was 100 for every plan. Members already there stay, whatever the new limit.
 
 ### New
 
@@ -22,8 +26,6 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 
 - The name of an organization has 100 characters at most, checked by the server too.
 - The team page works again for someone who was removed from the organization on screen.
-
-- A user whose only organization was the one created at signup, and who left it or was removed from it, became its owner again at the next request. They now get a new organization.
 
 ## 0.13.1 (2026-12-29)
 
