@@ -7,6 +7,12 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.14.1 (2026-12-29)
+
+### Fixed
+
+- Creating an organization failed on a page opened over HTTP outside `localhost`, such as a local server reached through a private network. Production uses HTTPS and was not affected.
+
 ## 0.14.0 (2026-12-29)
 
 ### Security

@@ -1,9 +1,10 @@
 import { getLookupKey, getPlanIdByLookupKey } from "@repo/config/plans";
 import { getEnvironment, getUrls, site } from "@repo/config/site";
 import { formatBytes, formatMoney, formatPercent } from "@repo/i18n/format";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getDeviceName } from "../src/client/lib/device.ts";
 import { readAskedLocale } from "../src/client/lib/locale.ts";
+import { createRandomId } from "../src/client/lib/random.ts";
 import { getSafeRedirect } from "../src/client/lib/redirect.ts";
 import { renderEmail, sendEmail } from "../src/server/lib/email.ts";
 import { paidPlan } from "./helpers.ts";
@@ -22,6 +23,18 @@ describe("getSafeRedirect", () => {
     ["javascript:alert(1)", "/"],
   ])("turns %s into %s", (target, expected) => {
     expect(getSafeRedirect(target, origin)).toBe(expected);
+  });
+});
+
+describe("createRandomId", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("works on a page opened over HTTP, where the browser has no randomUUID", () => {
+    const { crypto } = globalThis;
+    vi.stubGlobal("crypto", { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    const ids = new Set(Array.from({ length: 50 }, createRandomId));
+    expect(ids.size).toBe(50);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f]{32}$/);
   });
 });
 

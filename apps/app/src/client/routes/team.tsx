@@ -18,6 +18,7 @@ import { Loaded, Page } from "../components/Page.tsx";
 import { isManager, isOwner, useAccount, useOrganizations } from "../hooks/use-account.ts";
 import { authClient, callAuth } from "../lib/auth.ts";
 import { readForm } from "../lib/form.ts";
+import { createRandomId } from "../lib/random.ts";
 
 const roles = ["member", "admin", "owner"] as const;
 type Role = (typeof roles)[number];
@@ -280,7 +281,7 @@ function CreateOrganization() {
   const create = useMutation({
     mutationFn: (name: string) =>
       // The slug is never shown, so a random one avoids a conflict between two names.
-      callAuth(authClient.organization.create({ name, slug: crypto.randomUUID() })),
+      callAuth(authClient.organization.create({ name, slug: createRandomId() })),
     onSuccess: () => window.location.assign("/team"),
   });
   return (
