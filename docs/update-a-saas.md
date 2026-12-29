@@ -65,6 +65,7 @@ Remove the line after the update that brings the repair: `pnpm check` fails unti
 2. Write the list of the common files, commit it, then tag that commit:
 
    ```sh
+   git add --all          # the list is made from the staged files
    pnpm release 0.9.1
    git commit -am "chore: release 0.9.1"
    git tag v0.9.1

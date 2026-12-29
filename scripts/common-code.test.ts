@@ -86,8 +86,16 @@ describe("release", () => {
     ["another format", "v1.2.0", "acme", "Usage"],
     ["a SaaS", "1.2.0", "my-saas", "Only the boilerplate"],
   ])("handles %s", (_, version, slug, expected) => {
-    const error = getReleaseError(version, slug, changelog);
+    const error = getReleaseError(version, slug, changelog, []);
     if (expected === null) expect(error).toBeNull();
     else expect(error).toContain(expected);
+  });
+
+  it("refuses a common file that is not staged, and ignores the ones of the SaaS", () => {
+    const check = (drafts: string[]) => getReleaseError("1.2.0", "acme", changelog, drafts);
+    expect(check(["README.md", "CHANGELOG.md"])).toBe(
+      "Stage these files first, with git add: CHANGELOG.md",
+    );
+    expect(check(["README.md", "boilerplate.json"])).toBeNull();
   });
 });
