@@ -36,6 +36,7 @@
               "auth.unauthorized",
               "billing.already_subscribed",
               "billing.no_customer",
+              "billing.no_subscription",
               "billing.not_configured",
               "experiment.already_running",
               "file.check_unavailable",
@@ -1627,6 +1628,43 @@
         "responses": {
           "200": {
             "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/billing/cancel": {
+      "post": {
+        "summary": "Cancel the subscription at the end of the paid period, and confirm it by email",
+        "responses": {
+          "200": {
+            "description": "Canceled now or before",
             "content": {
               "application/json": {
                 "schema": {

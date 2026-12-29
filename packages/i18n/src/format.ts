@@ -21,6 +21,23 @@ export function formatDateTime(date: Date | string, locale: Locale): string {
   );
 }
 
+/**
+ * Formats a legally meaningful moment, such as "29 December 2026 at 15:04 GMT+1". It always shows
+ * the time of Paris with its offset, because the server does not know the zone of the reader.
+ */
+export function formatMoment(date: Date, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Europe/Paris",
+    timeZoneName: "short",
+  }).format(date);
+}
+
 /** Formats a share between 0 and 1. A missing rate becomes a dash. */
 export function formatPercent(rate: number | null, locale: Locale): string {
   if (rate === null) return "–";

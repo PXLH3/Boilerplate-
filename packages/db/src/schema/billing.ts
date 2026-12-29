@@ -25,7 +25,7 @@ export const subscriptionStatuses = [
 ] as const;
 export type SubscriptionStatus = (typeof subscriptionStatuses)[number];
 
-/** Copy of a Stripe subscription, written only by the webhook sync. */
+/** Copy of a Stripe subscription, written only by `syncSubscription`. */
 export const subscription = sqliteTable(
   "subscription",
   {

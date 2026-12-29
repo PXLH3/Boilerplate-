@@ -106,10 +106,10 @@ const toDate = (seconds: number) => new Date(seconds * 1000);
 
 /**
  * Copies the current state of a subscription from Stripe. Reading it again, instead of trusting
- * the event, makes duplicates and events in the wrong order harmless.
- * Throws when its price has no known lookup key, or when Stripe adds an unknown status.
+ * the event, makes duplicates and events in the wrong order harmless. Call it after each change
+ * made in Stripe, to show the result without waiting for the webhook. Throws when its price has no known lookup key, or when Stripe adds an unknown status.
  */
-async function syncSubscription(db: Database, stripe: Stripe, subscriptionId: string) {
+export async function syncSubscription(db: Database, stripe: Stripe, subscriptionId: string) {
   const current = await stripe.subscriptions.retrieve(subscriptionId);
   const organizationId = await findOrganizationId(db, current.customer);
   if (!organizationId) return;

@@ -3,7 +3,7 @@ import { failedPayment, freeAccess, salesOrder, stripeEvent, subscription } from
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getActivePlan } from "../src/server/lib/access.ts";
-import { createUser, db, join, paidPlan, readError } from "./helpers.ts";
+import { createUser, db, join, paidPlan, readEmails, readError } from "./helpers.ts";
 import { createCustomer, fakeSubscription, mockStripe, sendEvent } from "./stripe.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -122,6 +122,51 @@ describe("Stripe webhook", () => {
     mockStripe({ [`/v1/invoices/${id}`]: { ...invoice, status: "paid" } });
     await sendEvent(uniqueId("evt"), "invoice.paid", { id });
     expect((await read())?.resolvedAt).toBeInstanceOf(Date);
+  });
+});
+
+describe("cancellation", () => {
+  /** Gives an organization a subscription, as Stripe reports it. */
+  async function subscribe(organizationId: string) {
+    const customer = await createCustomer(organizationId);
+    const id = uniqueId("sub");
+    mockStripe({ [`/v1/subscriptions/${id}`]: fakeSubscription(id, customer) });
+    await sendEvent(uniqueId("evt"), "customer.subscription.created", { id });
+    /** Answers of Stripe once the subscription is canceled. */
+    return {
+      [`/v1/subscriptions/${id}`]: fakeSubscription(id, customer, { cancel_at_period_end: true }),
+    };
+  }
+
+  it("keeps the plan until the end of the period, and confirms it once by email", async () => {
+    const { browser, organizationId, email } = await createUser({ locale: "fr" });
+    const calls = mockStripe(await subscribe(organizationId));
+    calls.length = 0;
+    await browser.ok("POST", "/api/billing/cancel");
+    expect(calls[0]).toMatchObject({ method: "POST", body: "cancel_at_period_end=true" });
+    expect(await browser.ok("GET", "/api/billing")).toMatchObject({
+      plan: paidPlan,
+      subscription: { cancelAtPeriodEnd: true },
+    });
+    await browser.ok("POST", "/api/billing/cancel");
+    const emails = await readEmails(email);
+    expect(emails.filter(({ subject }) => subject.includes("résilié"))).toHaveLength(1);
+    expect(emails.at(-1)?.text).toContain("UTC+");
+  });
+
+  it("refuses without a subscription, and changes nothing when Stripe fails", async () => {
+    const { browser, organizationId } = await createUser();
+    expect(await readError(await browser.send("POST", "/api/billing/cancel"))).toEqual({
+      status: 404,
+      code: "billing.no_subscription",
+    });
+    await subscribe(organizationId);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockStripe({});
+    expect((await browser.send("POST", "/api/billing/cancel")).status).toBe(500);
+    expect(await browser.ok("GET", "/api/billing")).toMatchObject({
+      subscription: { cancelAtPeriodEnd: false },
+    });
   });
 });
 

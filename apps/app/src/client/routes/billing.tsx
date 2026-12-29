@@ -16,6 +16,7 @@ import { Card, CardTitle } from "@repo/ui/card";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { BillingProfile } from "../components/BillingProfile.tsx";
+import { CancelSubscription } from "../components/CancelSubscription.tsx";
 import { ErrorAlert } from "../components/ErrorAlert.tsx";
 import { Loaded, Page } from "../components/Page.tsx";
 import { Orders, Products } from "../components/Purchases.tsx";
@@ -23,7 +24,7 @@ import { isManager, useAccount } from "../hooks/use-account.ts";
 import { api, call } from "../lib/api.ts";
 import { intervalNames } from "../lib/plans.ts";
 
-/** Current plan, and the way to Stripe to buy or manage it. */
+/** Current plan, the way to Stripe to buy or manage it, and the cancellation. */
 export function BillingPage() {
   const locale = getLocale();
   const [params] = useSearchParams();
@@ -69,13 +70,18 @@ export function BillingPage() {
                 </p>
               )}
               {subscription && canManage && (
-                <Button
-                  className="mt-4"
-                  disabled={portal.isPending}
-                  onClick={() => portal.mutate()}
-                >
-                  {m.billing_manage()}
-                </Button>
+                <div className="mt-4 flex flex-wrap items-start gap-2">
+                  <Button disabled={portal.isPending} onClick={() => portal.mutate()}>
+                    {m.billing_manage()}
+                  </Button>
+                  {!subscription.cancelAtPeriodEnd && (
+                    <CancelSubscription
+                      planId={subscription.planId}
+                      endsAt={subscription.currentPeriodEnd}
+                      email={account.data?.user.email ?? ""}
+                    />
+                  )}
+                </div>
               )}
             </Card>
             {!canManage && (

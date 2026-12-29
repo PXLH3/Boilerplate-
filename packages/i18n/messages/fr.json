@@ -435,5 +435,13 @@
   "orders_dispute_lost": "Litige perdu",
   "orders_dispute_closed": "Litige clos",
   "orders_dispute_due": "Répondre dans Stripe avant le {date}",
-  "error_order_disputed": "Ce paiement est en litige : un remboursement paierait l’acheteur deux fois. Répondez dans Stripe."
+  "error_order_disputed": "Ce paiement est en litige : un remboursement paierait l’acheteur deux fois. Répondez dans Stripe.",
+  "email_cancel_subject": "Votre abonnement à {name} est résilié",
+  "email_cancel_body": "Nous avons reçu votre résiliation de l’offre {plan} le {receivedAt}. Votre offre reste active jusqu’au {endsAt}, puis elle s’arrête. Aucun autre paiement ne sera prélevé.",
+  "email_cancel_action": "Ouvrir la facturation",
+  "error_no_subscription": "Il n’y a aucun abonnement actif à résilier.",
+  "cancel_open": "Résilier l’abonnement",
+  "cancel_summary": "Votre offre {plan} reste active jusqu’au {date}, puis elle s’arrête. Aucun autre paiement ne sera prélevé. Nous vous le confirmerons à {email}.",
+  "cancel_confirm": "Confirmer la résiliation",
+  "cancel_keep": "Garder mon offre"
 }

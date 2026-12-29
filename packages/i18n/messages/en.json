@@ -435,5 +435,13 @@
   "orders_dispute_lost": "Dispute lost",
   "orders_dispute_closed": "Dispute closed",
   "orders_dispute_due": "Answer in Stripe before {date}",
-  "error_order_disputed": "This payment is disputed: a refund would pay the buyer twice. Answer in Stripe."
+  "error_order_disputed": "This payment is disputed: a refund would pay the buyer twice. Answer in Stripe.",
+  "email_cancel_subject": "Your subscription to {name} is canceled",
+  "email_cancel_body": "We received your cancellation of the {plan} plan on {receivedAt}. Your plan stays active until {endsAt}, then it ends. No other payment will be taken.",
+  "email_cancel_action": "Open the billing page",
+  "error_no_subscription": "There is no active subscription to cancel.",
+  "cancel_open": "Cancel the subscription",
+  "cancel_summary": "Your {plan} plan stays active until {date}, then it ends. No other payment will be taken. We will confirm it at {email}.",
+  "cancel_confirm": "Confirm the cancellation",
+  "cancel_keep": "Keep my plan"
 }

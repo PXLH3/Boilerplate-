@@ -13,6 +13,7 @@ export const errorCodes = [
   "auth.unauthorized",
   "billing.already_subscribed",
   "billing.no_customer",
+  "billing.no_subscription",
   "billing.not_configured",
   "experiment.already_running",
   "file.check_unavailable",

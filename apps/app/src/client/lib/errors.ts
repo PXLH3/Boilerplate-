@@ -16,6 +16,7 @@ const apiMessages: Record<ErrorCode, () => string> = {
   "auth.unauthorized": m.error_unauthorized,
   "billing.already_subscribed": m.error_already_subscribed,
   "billing.no_customer": m.error_no_customer,
+  "billing.no_subscription": m.error_no_subscription,
   "billing.not_configured": m.error_billing_not_configured,
   "experiment.already_running": m.error_experiment_running,
   "file.check_unavailable": m.error_image_check_unavailable,

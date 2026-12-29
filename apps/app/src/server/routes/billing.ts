@@ -15,8 +15,10 @@ import {
   subscription,
 } from "@repo/db/schema";
 import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { cancellationEmail } from "../emails/cancellation.ts";
 import { activeStatuses, getActivePlan } from "../lib/access.ts";
 import { getUserLocale } from "../lib/auth.ts";
+import { sendEmail } from "../lib/email.ts";
 import { ApiError } from "../lib/errors.ts";
 import {
   createRouter,
@@ -31,6 +33,7 @@ import {
   getOrCreateCustomer,
   getPriceId,
   isSoldByStripe,
+  syncSubscription,
   vatExemptFooter,
 } from "../lib/stripe.ts";
 import {
@@ -348,6 +351,53 @@ export const billingRoutes = createRouter()
           },
         });
       }
+      return c.json({ ok: true as const }, 200);
+    },
+  )
+  .openapi(
+    createRoute({
+      method: "post",
+      path: "/cancel",
+      summary: "Cancel the subscription at the end of the paid period, and confirm it by email",
+      middleware: [requireSession, denyImpersonation, requireMember, requireManager] as const,
+      responses: { 200: json(okSchema, "Canceled now or before"), ...errorResponses },
+    }),
+    async (c) => {
+      const { db, user } = c.var;
+      const { organizationId } = c.var.membership;
+      const findActive = async () => {
+        const [row] = await db
+          .select()
+          .from(subscription)
+          .where(
+            and(
+              eq(subscription.organizationId, organizationId),
+              inArray(subscription.status, activeStatuses),
+            ),
+          )
+          .limit(1);
+        return row;
+      };
+      const current = await findActive();
+      if (!current) throw new ApiError(404, "billing.no_subscription");
+      if (current.cancelAtPeriodEnd) return c.json({ ok: true as const }, 200);
+
+      const receivedAt = new Date();
+      const stripe = createStripe(c.env);
+      await stripe.subscriptions.update(current.id, { cancel_at_period_end: true });
+      await syncSubscription(db, stripe, current.id);
+      const email = cancellationEmail(getUserLocale(user), {
+        planId: current.planId,
+        receivedAt,
+        endsAt: (await findActive())?.currentPeriodEnd ?? receivedAt,
+        url: `${getUrls(getEnvironment(c.env.ENVIRONMENT)).app}/billing`,
+      });
+      // The cancellation is done: a failed email must not make it look refused.
+      c.executionCtx.waitUntil(
+        sendEmail(c.env, user.email, email).catch((error) =>
+          console.error(`The cancellation of ${current.id} was not confirmed by email`, error),
+        ),
+      );
       return c.json({ ok: true as const }, 200);
     },
   )
