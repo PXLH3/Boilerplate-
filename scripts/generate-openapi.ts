@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { site } from "@repo/config/site";
+import "./cloudflare-modules.ts";
 
 const output = new URL("../docs/generated/openapi.json", import.meta.url);
 
