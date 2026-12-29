@@ -7,6 +7,19 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.10.0 (2026-12-29)
+
+### Action required
+
+- The Worker now declares Workers AI, and the Workflows of the SaaS. If a deployment refuses the token of GitHub, add the right that its error names: this has not been tried on a real account yet.
+- Move any work of the SaaS that can last more than 30 seconds out of `waitUntil`, into a Workflow.
+
+### New
+
+- A place for the Workflows of each SaaS, `src/saas/workflows.ts` and `workflow-settings.ts`: long jobs made of steps that are saved and tried again. They can also run on a schedule. In the tests, `env.<class>` gives each one to `introspectWorkflow`.
+- `features.imageCheck`: Workers AI checks each uploaded image and refuses the forbidden ones. The privacy policy then says so. It is a filter that can be wrong, not a certified tool to detect illegal content.
+- `askAboutImages` in `lib/ai.ts`, for the questions that a SaaS asks about its images.
+
 ## 0.9.2 (2026-12-29)
 
 ### Action required
