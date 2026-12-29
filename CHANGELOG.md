@@ -7,6 +7,21 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.11.0 (2026-12-29)
+
+### Action required
+
+- `commerce.ts` has a new setting, `seller`. Keep `"self"` unless Stripe Managed Payments is on for this SaaS: read `docs/french-invoices.md` first.
+- Have the new texts of the terms checked by a lawyer: right of withdrawal, cancellation and withdrawal form. If the SaaS replaces `privacy_data_body` or `terms_payment_body`, copy the changes into its own text.
+- Answer each email "Withdrawal: refund before…" from the sales page of the admin panel. The law gives 14 days.
+
+### New
+
+- Withdrawal within 14 days for individuals, as French law asks since June 2026: link in the footer of the site and on the billing page, dated receipt by email, refund by an admin.
+- Cancellation of a subscription from the billing page, confirmed by email, without going through Stripe.
+- `seller: "stripe"`, which lets Stripe Managed Payments sell the digital products and handle their taxes.
+- `docs/french-invoices.md`, on the French electronic invoices.
+
 ## 0.10.0 (2026-12-29)
 
 ### Action required
