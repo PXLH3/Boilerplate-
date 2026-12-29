@@ -2,6 +2,7 @@ import { getLookupKey, getPlanIdByLookupKey } from "@repo/config/plans";
 import { getEnvironment, getUrls, site } from "@repo/config/site";
 import { formatBytes, formatMoney, formatPercent } from "@repo/i18n/format";
 import { describe, expect, it, vi } from "vitest";
+import { getDeviceName } from "../src/client/lib/device.ts";
 import { readAskedLocale } from "../src/client/lib/locale.ts";
 import { getSafeRedirect } from "../src/client/lib/redirect.ts";
 import { renderEmail, sendEmail } from "../src/server/lib/email.ts";
@@ -33,6 +34,23 @@ describe("readAskedLocale", () => {
     ["/login?redirect=%2F", undefined, "/login?redirect=%2F"],
   ])("reads %s once and removes the language", (path, locale, rest) => {
     expect(readAskedLocale(app + path)).toEqual({ locale, href: app + rest });
+  });
+});
+
+describe("getDeviceName", () => {
+  const safari = "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15";
+  const chrome = "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
+  it.each([
+    [`Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${chrome}`, "Chrome · Windows"],
+    [`Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${chrome} Edg/143.0.0.0`, "Edge · Windows"],
+    [`Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${safari}`, "Safari · Mac"],
+    [`Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) ${safari}`, "Safari · iPhone"],
+    [`Mozilla/5.0 (Linux; Android 15; Pixel 9) ${chrome}`, "Chrome · Android"],
+    ["Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0", "Firefox · Linux"],
+    ["curl/8.5.0", null],
+    [null, null],
+  ])("reads %s", (userAgent, expected) => {
+    expect(getDeviceName(userAgent)).toBe(expected);
   });
 });
 

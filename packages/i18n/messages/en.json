@@ -483,5 +483,13 @@
   "privacy_backup_title": "Backups",
   "privacy_backup_body": "We keep a copy of the files and of the database, to repair an accident. What you delete disappears from it after 30 days at most, and is not used meanwhile.",
   "error_leaked_password": "This password appears in a known data leak. Choose another one.",
-  "privacy_password_check": "When you choose a password, we ask Have I Been Pwned if it has leaked. We only send five characters of a hash, which reveal neither the password nor who you are."
+  "privacy_password_check": "When you choose a password, we ask Have I Been Pwned if it has leaked. We only send five characters of a hash, which reveal neither the password nor who you are.",
+  "settings_devices_title": "Connected devices",
+  "settings_devices_body": "You do not recognise one? Sign it out, then change your password.",
+  "settings_devices_current": "This device",
+  "settings_devices_last": "Last used on {date}",
+  "settings_devices_unknown": "Unknown device",
+  "settings_devices_support": "Our support team, to help you",
+  "settings_devices_sign_out": "Sign out",
+  "settings_devices_sign_out_name": "Sign out: {name}"
 }

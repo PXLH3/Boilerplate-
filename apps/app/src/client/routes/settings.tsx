@@ -7,6 +7,7 @@ import { Button } from "@repo/ui/button";
 import { Card, CardTitle } from "@repo/ui/card";
 import { Input } from "@repo/ui/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { DevicesCard, devicesKey } from "../components/DevicesCard.tsx";
 import { ErrorAlert } from "../components/ErrorAlert.tsx";
 import { Field } from "../components/Field.tsx";
 import { LanguageSelect } from "../components/LanguageSelect.tsx";
@@ -16,7 +17,7 @@ import { api, call } from "../lib/api.ts";
 import { authClient, callAuth } from "../lib/auth.ts";
 import { readForm } from "../lib/form.ts";
 
-/** Profile, language, email, password, data export and account deletion. */
+/** Profile, language, email, password, connected devices, data export and account deletion. */
 export function SettingsPage() {
   const account = useAccount();
   return (
@@ -27,6 +28,7 @@ export function SettingsPage() {
             <ProfileCard name={user.name} />
             <EmailCard email={user.email} />
             <PasswordCard />
+            <DevicesCard />
             <ExportCard />
             <DeleteCard />
           </>
@@ -101,9 +103,11 @@ function EmailCard({ email }: { email: string }) {
 
 /** Changes the password and closes the other sessions. */
 function PasswordCard() {
+  const queryClient = useQueryClient();
   const change = useMutation({
     mutationFn: (values: { currentPassword: string; newPassword: string }) =>
       callAuth(authClient.changePassword({ ...values, revokeOtherSessions: true })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: devicesKey }),
   });
   return (
     <Card>
