@@ -7,6 +7,17 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.9.2 (2026-12-29)
+
+### Action required
+
+- If `pnpm common:check` lists files after the merge, remove them from `boilerplate-exceptions.json`: this version, or an earlier one, already brings their repair.
+
+### New
+
+- In a SaaS, Claude Code cannot edit a common file any more. It is told to repair it in the boilerplate, instead of learning it at the commit.
+- `pnpm common:check` refuses an exception that is no longer needed, and shows the others with their reason.
+
 ## 0.9.1 (2026-12-29)
 
 ### Fixed

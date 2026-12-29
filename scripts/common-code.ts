@@ -33,6 +33,25 @@ export function isOwned(path: string): boolean {
   return ownedPatterns.some((pattern) => pattern.test(path));
 }
 
+/** Tells if a SaaS must leave a file alone: a common one, or any file of a closed folder. */
+export function isProtected(path: string, common: FileList): boolean {
+  return Object.hasOwn(common, path) || closedFolders.some((folder) => path.startsWith(folder));
+}
+
+/** Tells if the change of a common file was accepted, which takes a reason. */
+export function isAccepted(path: string, exceptions: Record<string, unknown>): boolean {
+  const reason = exceptions[path];
+  return typeof reason === "string" && reason.trim() !== "";
+}
+
+/** Lists the protected files that a SaaS changed, deleted or added. */
+function listDifferences(common: FileList, current: FileList): string[] {
+  const paths = new Set([...Object.keys(common), ...Object.keys(current)]);
+  return [...paths]
+    .filter((path) => isProtected(path, common) && current[path] !== common[path])
+    .sort();
+}
+
 /**
  * Compares the files of a SaaS with the common files of its boilerplate version, and returns one
  * sentence per file changed, deleted, or added where it must not be. `exceptions` gives the reason
@@ -43,18 +62,22 @@ export function findChanges(
   current: FileList,
   exceptions: Record<string, unknown>,
 ): string[] {
-  const isAccepted = (path: string) => {
-    const reason = exceptions[path];
-    return typeof reason === "string" && reason.trim() !== "";
-  };
-  const changed = Object.keys(common).filter((path) => current[path] !== common[path]);
-  const added = Object.keys(current).filter(
-    (path) => !(path in common) && closedFolders.some((folder) => path.startsWith(folder)),
-  );
-  return [...changed, ...added]
-    .filter((path) => !isAccepted(path))
-    .map((path) => `${path}: ${path in current ? "changed" : "deleted"}`)
-    .sort();
+  return listDifferences(common, current)
+    .filter((path) => !isAccepted(path, exceptions))
+    .map((path) => `${path}: ${path in current ? "changed" : "deleted"}`);
+}
+
+/**
+ * Lists the exceptions of files that are not changed any more, usually since an update brought
+ * the repair. Left there, they would accept any later change without a word.
+ */
+export function findUselessExceptions(
+  common: FileList,
+  current: FileList,
+  exceptions: Record<string, unknown>,
+): string[] {
+  const differences = listDifferences(common, current);
+  return Object.keys(exceptions).filter((path) => !differences.includes(path));
 }
 
 /** Reads the staged files of the repository: what the next commit holds, not the drafts. */

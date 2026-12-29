@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findChanges, isOwned } from "./common-code.ts";
+import { findChanges, findUselessExceptions, isOwned } from "./common-code.ts";
 import { createManifest, getReleaseError } from "./release.ts";
 
 const common = { "apps/app/src/server/app.ts": "1", "packages/db/migrations/0001_a.sql": "2" };
@@ -48,6 +48,25 @@ describe("findChanges", () => {
     const current = { ...common, [path]: "changed" };
     expect(findChanges(common, current, { [path]: "Urgent repair of the sign-in" })).toEqual([]);
     expect(findChanges(common, current, { [path]: " " })).toHaveLength(1);
+  });
+});
+
+describe("findUselessExceptions", () => {
+  const path = "apps/app/src/server/app.ts";
+
+  it("keeps the exception of a file that is still changed, deleted or added", () => {
+    const current = { [path]: "changed", "packages/db/migrations/0002_mine.sql": "3" };
+    const exceptions = {
+      [path]: "Urgent",
+      "packages/db/migrations/0001_a.sql": "Urgent",
+      "packages/db/migrations/0002_mine.sql": "Urgent",
+    };
+    expect(findUselessExceptions(common, current, exceptions)).toEqual([]);
+  });
+
+  it("reports the exception of a file repaired by an update, or that is not common", () => {
+    const exceptions = { [path]: "Urgent", "apps/app/src/saas/routes.ts": "Mine" };
+    expect(findUselessExceptions(common, common, exceptions)).toEqual(Object.keys(exceptions));
   });
 });
 

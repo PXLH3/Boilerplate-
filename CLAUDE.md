@@ -32,7 +32,7 @@ Commands are in the `package.json` files. Cloudflare projects are configured in 
 ## Common code and SaaS code
 
 - The code of one SaaS only (its business rules, calls to other services, tables, texts, home page) goes in the `saas` folders listed in `docs/architecture.md`. In the boilerplate, they stay almost empty.
-- In a SaaS, never change the common code: `pnpm common:check` refuses it. Improve it in the boilerplate, then merge its new version, as in `docs/update-a-saas.md`.
+- In a SaaS, never change the common code: a hook and `pnpm common:check` refuse it. Improve it in the boilerplate, then merge its new version, as in `docs/update-a-saas.md`.
 - A module enters the boilerplate only if two SaaS can use it. It is off by default in `features.ts`, and its routes answer `not_found` when it is off. Test both states: `pnpm test:modules`.
 
 ## Architecture

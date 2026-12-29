@@ -57,7 +57,7 @@ Repair it in the boilerplate and release a version: every SaaS needs it. If a Sa
 { "apps/app/src/server/lib/stripe.ts": "Webhook repair, waiting for 0.9.2" }
 ```
 
-Remove the line after the update that brings the repair.
+Remove the line after the update that brings the repair: `pnpm check` fails until then, because the file would stay unprotected.
 
 ## Release a version of the boilerplate
 
