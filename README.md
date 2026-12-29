@@ -36,11 +36,11 @@ packages/db       Database schema and migrations
 packages/i18n     English and French texts
 packages/ui       Shared components
 */saas            Code, tables, texts and home page of one SaaS only
-docs/             Architecture and generated API contract
+docs/             Architecture, page of each module and generated API contract
 scripts/          Setup of a new SaaS
 ```
 
-[`docs/architecture.md`](./docs/architecture.md) explains how the parts work together, and [`docs/update-a-saas.md`](./docs/update-a-saas.md) how a SaaS receives a new version. [`docs/restore.md`](./docs/restore.md) tells what to do after an accident.
+[`docs/architecture.md`](./docs/architecture.md) explains how the parts fit together, [`docs/generated/modules.md`](./docs/generated/modules.md) lists the page of each module, and [`docs/update-a-saas.md`](./docs/update-a-saas.md) how a SaaS receives a new version. [`docs/restore.md`](./docs/restore.md) tells what to do after an accident.
 
 ## Run it in local
 
@@ -73,17 +73,18 @@ Fill `site.legal` in `packages/config` before going live.
 
 ### Commands
 
-| Command                                 | Use                                               |
-| --------------------------------------- | ------------------------------------------------- |
-| `pnpm dev`                              | Runs both apps and applies the local migrations   |
-| `pnpm check`                            | Lint, translations, types, tests and API contract |
-| `pnpm test:modules`                     | Tests with every module on, then off              |
-| `pnpm common:check`                     | In a SaaS, refuses a change of the common code    |
-| `pnpm format`                           | Formats the code and fixes what can be            |
-| `pnpm openapi`                          | Regenerates `docs/generated/openapi.json`         |
-| `pnpm --filter @repo/db generate`       | Writes a migration after a schema change          |
-| `pnpm --filter @repo/db generate:saas`  | The same, for the tables of one SaaS              |
-| `pnpm --filter @repo/app auth:generate` | Regenerates the sign-in tables                    |
+| Command                                 | Use                                                             |
+| --------------------------------------- | --------------------------------------------------------------- |
+| `pnpm dev`                              | Runs both apps and applies the local migrations                 |
+| `pnpm check`                            | Lint, translations, types, tests, API contract and module pages |
+| `pnpm test:modules`                     | Tests with every module on, then off                            |
+| `pnpm common:check`                     | In a SaaS, refuses a change of the common code                  |
+| `pnpm format`                           | Formats the code and fixes what can be                          |
+| `pnpm openapi`                          | Regenerates `docs/generated/openapi.json`                       |
+| `pnpm docs:modules`                     | Regenerates `docs/generated/modules.md`                         |
+| `pnpm --filter @repo/db generate`       | Writes a migration after a schema change                        |
+| `pnpm --filter @repo/db generate:saas`  | The same, for the tables of one SaaS                            |
+| `pnpm --filter @repo/app auth:generate` | Regenerates the sign-in tables                                  |
 
 The quick checks run before every commit. CI runs them again, with Lighthouse and `pnpm audit`.
 

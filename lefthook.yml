@@ -11,6 +11,9 @@ pre-commit:
     - name: translations
       run: pnpm i18n:check
 
+    - name: module docs
+      run: pnpm docs:check
+
     - name: secrets
       # File names such as [slug].astro are not patterns.
       run: pnpm secretlint --no-glob {staged_files}

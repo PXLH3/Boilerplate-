@@ -7,13 +7,26 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.16.0 (2026-12-29)
+
+### Action required
+
+- Run `pnpm docs:modules` after the merge. If your SaaS has its own tables, its own routes or files in `apps/app/src/saas/server`, `pnpm check` and the commit fail until a page of `docs/modules/saas` describes them: see [Documentation of the modules](./docs/documentation.md).
+
+### New
+
+- `docs/modules`: one page per module, which tells how it works, how to use it, its settings and its limits. It replaces the sections of `docs/architecture.md` about each module.
+- `docs/generated/modules.md`: the index of these pages, with the modules that are on. `CLAUDE.md` imports it, so an agent knows every module from the start of a session.
+- `pnpm docs:check`, in `pnpm check` and before each commit, refuses a switch, a route, a table or a server file that no page describes, and a page about something that is gone.
+- A hook of Claude Code writes the index again when a page or a switch changes, and names the page to correct when the code of a module changes.
+
 ## 0.15.0 (2026-12-29)
 
 ### New
 
 - `features.limitFreeUse`: the free plan and the trial go to one organization per person. A second account is recognized by its mailbox, its browser or its network, and a throwaway email address is refused. It can still sign up and pay. The pricing page, the terms and the privacy policy then say so. A cookie is set: have a lawyer confirm that it needs no consent in your case.
 - `freeOrganizationsPerMonth` in `commerce.ts`: the most organizations that can use the free plan in a month, to cap what it costs. The admins get an alert when the last place is taken.
-- A SaaS whose free plan costs money calls `requireFreeUse` before spending: see [One free plan per person](./docs/architecture.md#free-plan-once-per-person).
+- A SaaS whose free plan costs money calls `requireFreeUse` before spending: see [One free plan per person](./docs/modules/free-plan.md).
 
 ## 0.14.1 (2026-12-29)
 

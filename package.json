@@ -19,9 +19,11 @@
     "i18n:check": "node scripts/check-translations.ts",
     "openapi": "pnpm i18n && node scripts/generate-openapi.ts",
     "openapi:check": "pnpm i18n && node scripts/generate-openapi.ts --check",
+    "docs:modules": "node scripts/module-docs.ts",
+    "docs:check": "node scripts/module-docs.ts --check",
     "secrets:check": "secretlint --secretlintignore .gitignore \"**/*\"",
     "common:check": "node scripts/check-common.ts",
-    "check": "pnpm lint && pnpm common:check && pnpm i18n:check && pnpm typecheck && pnpm test && pnpm openapi:check",
+    "check": "pnpm lint && pnpm common:check && pnpm i18n:check && pnpm typecheck && pnpm test && pnpm openapi:check && pnpm docs:check",
     "new-saas": "node scripts/new-saas.ts",
     "provision": "node scripts/provision.ts",
     "release": "node scripts/release.ts"

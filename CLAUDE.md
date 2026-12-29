@@ -35,11 +35,19 @@ Commands are in the `package.json` files. Cloudflare projects are configured in 
 - In a SaaS, never change the common code: a hook and `pnpm common:check` refuse it. Improve it in the boilerplate, then merge its new version, as in `docs/update-a-saas.md`.
 - A module enters the boilerplate only if two SaaS can use it. It is off by default in `features.ts`, and its routes answer `not_found` when it is off. Test both states: `pnpm test:modules`.
 
+## Modules
+
+- Before you change a module, read its page, listed below. It tells what the code does not say in one place: how to use it, its settings and its limits.
+- A change that makes a page wrong corrects it in the same commit. A new module has its page: `docs/documentation.md`. The commit is refused while a switch, a route, a table or a server file has none.
+- `docs/generated/modules.md` is written by `pnpm docs:modules`. Never edit it by hand.
+
+@docs/generated/modules.md
+
 ## Architecture
 
 - The database is the source of truth, then the API, then the front end. Every Hono route declares its inputs and outputs with Zod. The front end uses the typed client and never invents a route or a type.
 - When you change a route, regenerate `docs/generated/openapi.json`. Never edit that file by hand.
-- Update `docs/architecture.md` only if your change makes it wrong.
+- Update `docs/architecture.md` only if your change makes it wrong. What concerns one module goes in its page.
 - All business data carries an `organizationId`, and every query filters on it. Every signup creates a personal organization. `packages/config` shows or hides teams and roles, but the data model stays the same.
 - Three environments: local, staging, production. Each has its own D1 database, R2 buckets and secrets. The `--mode` flag selects one, and bindings are declared for each.
 - Stripe can send the same event twice: store its ID with a unique constraint and its status. Ignore an event that was already processed, but let a failed one run again. Processing the same event twice must change nothing.

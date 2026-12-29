@@ -9,6 +9,7 @@
       "Bash(pnpm test)",
       "Bash(pnpm i18n:*)",
       "Bash(pnpm openapi:*)",
+      "Bash(pnpm docs:*)",
       "Bash(pnpm build)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
@@ -53,6 +54,12 @@
             "type": "command",
             "command": "node",
             "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/regen-openapi.ts"],
+            "timeout": 60
+          },
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/module-docs.ts"],
             "timeout": 60
           }
         ]

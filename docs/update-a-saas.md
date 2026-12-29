@@ -15,6 +15,7 @@ git remote add origin <address of the private repository>
 pnpm install
 pnpm new-saas
 pnpm openapi
+pnpm docs:modules
 ```
 
 Replace `README.md` with your own, and delete `LICENSE`: it would let anyone reuse the code of your SaaS. Commit, then `git push -u origin main`.
@@ -32,6 +33,7 @@ From now on, `pnpm check` refuses a change of the common code. [Common code and 
    git merge v0.9.1
    pnpm install
    pnpm openapi
+   pnpm docs:modules
    pnpm check
    ```
 
@@ -46,7 +48,7 @@ The common files cannot conflict, since the SaaS did not change them. The others
 | `packages/config/src`                            | Your values, plus the new settings. A new module comes turned off.  |
 | `package.json`                                   | Both lists of dependencies, and the highest version of each         |
 | `pnpm-lock.yaml`                                 | Theirs: `git checkout --theirs pnpm-lock.yaml`, then `pnpm install` |
-| `docs/generated/openapi.json`                    | Anything: `pnpm openapi` writes it again                            |
+| `docs/generated`                                 | Anything: `pnpm openapi` and `pnpm docs:modules` write it again     |
 | `README.md`, `LICENSE`, home page, colors, texts | Yours: `git checkout --ours <file>`                                 |
 
 ## Repair the common code in an emergency
