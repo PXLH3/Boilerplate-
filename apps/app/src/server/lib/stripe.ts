@@ -244,6 +244,7 @@ async function recordSubscriptionSale(
       organizationId,
       kind: "subscription",
       stripeId: invoice.id,
+      subscriptionId,
       paymentIntentId: idOf(data[0]?.payment.payment_intent),
       item,
       amount: invoice.amount_paid,

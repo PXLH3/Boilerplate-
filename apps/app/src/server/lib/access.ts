@@ -1,8 +1,14 @@
 import { products } from "@repo/config/commerce";
 import { type PlanId, plans } from "@repo/config/plans";
 import type { Database } from "@repo/db";
-import { freeAccess, type SubscriptionStatus, salesOrder, subscription } from "@repo/db/schema";
-import { and, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
+import {
+  freeAccess,
+  type SubscriptionStatus,
+  salesOrder,
+  subscription,
+  withdrawal,
+} from "@repo/db/schema";
+import { and, eq, gt, inArray, isNull, ne, notInArray, or } from "drizzle-orm";
 
 /** Statuses that give access. `past_due` does too, while Stripe retries the card. */
 export const activeStatuses: SubscriptionStatus[] = ["active", "trialing", "past_due"];
@@ -10,13 +16,18 @@ export const activeStatuses: SubscriptionStatus[] = ["active", "trialing", "past
 /**
  * Decides which plan an organization has: the highest one among its Stripe subscription, the
  * lifetime products it bought and still paid for, and the free access offered by an admin,
- * otherwise `free`. Nothing else may decide it.
+ * otherwise `free`. A purchase withdrawn by a consumer gives nothing, even before its refund.
+ * Nothing else may decide it.
  */
 export async function getActivePlan(
   db: Database,
   organizationId: string,
   now = new Date(),
 ): Promise<PlanId> {
+  const withdrawn = db
+    .select({ id: withdrawal.contractId })
+    .from(withdrawal)
+    .where(eq(withdrawal.organizationId, organizationId));
   const [subscriptions, offers, purchases] = await db.batch([
     db
       .select({ planId: subscription.planId })
@@ -25,6 +36,7 @@ export async function getActivePlan(
         and(
           eq(subscription.organizationId, organizationId),
           inArray(subscription.status, activeStatuses),
+          notInArray(subscription.id, withdrawn),
         ),
       ),
     db
@@ -45,6 +57,7 @@ export async function getActivePlan(
           eq(salesOrder.organizationId, organizationId),
           eq(salesOrder.kind, "one_time"),
           ne(salesOrder.status, "refunded"),
+          notInArray(salesOrder.id, withdrawn),
           // The bank gave the money back to the buyer.
           or(isNull(salesOrder.disputeStatus), ne(salesOrder.disputeStatus, "lost")),
         ),

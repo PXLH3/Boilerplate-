@@ -18,6 +18,7 @@ import {
   ticket,
   ticketMessage,
   user,
+  withdrawal,
 } from "@repo/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import { getActivePlan } from "../lib/access.ts";
@@ -125,6 +126,7 @@ export const accountRoutes = createRouter()
         billingProfiles,
         orders,
         newsletter,
+        withdrawals,
       ] = await db.batch([
         db
           .select({
@@ -180,6 +182,7 @@ export const accountRoutes = createRouter()
           .select({ email: newsletterSubscriber.email, createdAt: newsletterSubscriber.createdAt })
           .from(newsletterSubscriber)
           .where(eq(newsletterSubscriber.email, c.var.user.email.toLowerCase())),
+        db.select().from(withdrawal).where(inArray(withdrawal.organizationId, ownedIds)),
       ]);
       const saasData = await exportSaasData(db, userId, ownedIds);
       c.header("content-disposition", 'attachment; filename="account-export.json"');
@@ -198,6 +201,7 @@ export const accountRoutes = createRouter()
           billingProfiles,
           orders,
           newsletter,
+          withdrawals,
           ...saasData,
         },
         200,

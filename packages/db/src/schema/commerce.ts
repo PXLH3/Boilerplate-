@@ -47,6 +47,8 @@ export const salesOrder = sqliteTable(
     /** Stripe Checkout session or invoice, so that a repeated event records nothing twice. */
     stripeId: text("stripe_id").notNull().unique(),
     paymentIntentId: text("payment_intent_id"),
+    /** Stripe subscription that the sale pays for, `null` for a product paid once. */
+    subscriptionId: text("subscription_id"),
     /** Product or plan id. */
     item: text("item").notNull(),
     /** Paid amount and its tax, in cents. */
@@ -72,6 +74,37 @@ export const salesOrder = sqliteTable(
     index("sales_order_organization_id_idx").on(table.organizationId, table.createdAt),
     index("sales_order_created_at_idx").on(table.createdAt),
     index("sales_order_payment_intent_idx").on(table.paymentIntentId),
+    index("sales_order_subscription_id_idx").on(table.subscriptionId),
+  ],
+);
+
+/**
+ * A consumer who used the 14 days to change their mind. Like a sale, it has no foreign key and
+ * outlives the account: it proves what was asked and when.
+ */
+export const withdrawal = sqliteTable(
+  "withdrawal",
+  {
+    id: id(),
+    organizationId: text("organization_id").notNull(),
+    /** Stripe subscription, or `sales_order` of a product paid once. It is withdrawn only once. */
+    contractId: text("contract_id").notNull().unique(),
+    /** Product or plan id. */
+    item: text("item").notNull(),
+    concludedAt: timestamp("concluded_at").notNull(),
+    /** Name and address given with the request. */
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    locale: text("locale").$type<Locale>().notNull(),
+    /** `null` until the emails of the customer and of the support team have left. */
+    acknowledgedAt: timestamp("acknowledged_at"),
+    /** When the support team was reminded that the refund is still due. */
+    remindedAt: timestamp("reminded_at"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index("withdrawal_organization_id_idx").on(table.organizationId),
+    index("withdrawal_created_at_idx").on(table.createdAt),
   ],
 );
 

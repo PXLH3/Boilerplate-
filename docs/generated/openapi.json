@@ -54,7 +54,8 @@
               "turnstile.failed",
               "webhook.in_progress",
               "webhook.invalid_signature",
-              "webhook.processing_failed"
+              "webhook.processing_failed",
+              "withdrawal.not_available"
             ]
           }
         },
@@ -324,6 +325,88 @@
           "registrationNumber"
         ]
       },
+      "Withdrawals": {
+        "type": "object",
+        "properties": {
+          "contracts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "item": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "concludedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "until": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "item",
+                "amount",
+                "currency",
+                "concludedAt",
+                "until"
+              ]
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "item": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "refundBy": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "item",
+                "createdAt",
+                "refundBy"
+              ]
+            }
+          }
+        },
+        "required": [
+          "contracts",
+          "requests"
+        ]
+      },
       "File": {
         "type": "object",
         "properties": {
@@ -505,6 +588,13 @@
             ],
             "format": "date-time"
           },
+          "refundBy": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
           "invoiceUrl": {
             "type": [
               "string",
@@ -545,6 +635,7 @@
           "status",
           "disputeStatus",
           "disputeDueAt",
+          "refundBy",
           "invoiceUrl",
           "shippingAddress",
           "shippedAt",
@@ -1733,6 +1824,102 @@
         }
       }
     },
+    "/api/withdrawals": {
+      "get": {
+        "summary": "List the purchases that can be withdrawn, and the withdrawals already asked",
+        "responses": {
+          "200": {
+            "description": "Newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Withdrawals"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Withdraw from a purchase: ends it now, emails a receipt and asks for the refund",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "contractId": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "contractId",
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The withdrawal is recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/files": {
       "get": {
         "summary": "List the latest files and the storage used",
@@ -2350,7 +2537,7 @@
         "summary": "List the latest sales",
         "responses": {
           "200": {
-            "description": "Newest first",
+            "description": "The refunds due first, then the newest",
             "content": {
               "application/json": {
                 "schema": {

@@ -43,6 +43,13 @@
       "when": 1798497006527,
       "tag": "0005_blushing_loki",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798565077883,
+      "tag": "0006_withdrawal",
+      "breakpoints": true
     }
   ]
 }

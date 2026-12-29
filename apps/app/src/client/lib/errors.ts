@@ -35,6 +35,7 @@ const apiMessages: Record<ErrorCode, () => string> = {
   "webhook.in_progress": m.error_webhook_in_progress,
   "webhook.invalid_signature": m.error_unknown,
   "webhook.processing_failed": m.error_webhook_failed,
+  "withdrawal.not_available": m.error_withdrawal_not_available,
   ...saasErrorMessages,
 };
 

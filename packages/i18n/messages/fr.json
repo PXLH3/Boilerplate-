@@ -443,5 +443,15 @@
   "cancel_open": "Résilier l’abonnement",
   "cancel_summary": "Votre offre {plan} reste active jusqu’au {date}, puis elle s’arrête. Aucun autre paiement ne sera prélevé. Nous vous le confirmerons à {email}.",
   "cancel_confirm": "Confirmer la résiliation",
-  "cancel_keep": "Garder mon offre"
+  "cancel_keep": "Garder mon offre",
+  "error_withdrawal_not_available": "Cet achat ne peut plus être annulé ici. Écrivez à l’assistance si vous pensez que c’est une erreur.",
+  "email_withdrawal_subject": "Votre rétractation auprès de {name} est enregistrée",
+  "email_withdrawal_received": "Nous avons reçu votre rétractation le {date}. Gardez cet email : c’est votre accusé de réception.",
+  "email_withdrawal_statement": "Contrat : {contract}, conclu le {date}.\nNom : {name}\nEmail : {email}\nDéclaration : je renonce au contrat ci-dessus.",
+  "email_withdrawal_refund": "L’accès lié à cet achat est arrêté. Tout ce que vous avez payé pour lui est remboursé au plus tard le {date}, avec le moyen de paiement que vous avez utilisé.",
+  "email_withdrawal_return": "Renvoyez le produit sous 14 jours, à vos frais. Le remboursement peut attendre sa réception, ou la preuve de son envoi.",
+  "email_withdrawal_new": "Rétractation : remboursement à faire avant le {date}",
+  "email_withdrawal_reminder": "Rappel : remboursement à faire avant le {date}",
+  "email_withdrawal_notice": "{name} ({email}) a renoncé à {item} le {receivedAt}. La loi vous laisse jusqu’au {date} pour tout rembourser. Pour un colis, vous pouvez attendre son retour.",
+  "email_withdrawal_action": "Ouvrir les ventes"
 }

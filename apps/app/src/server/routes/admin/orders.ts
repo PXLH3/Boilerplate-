@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { disputeStatuses, orderStatuses, salesOrder } from "@repo/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { disputeStatuses, orderStatuses, salesOrder, withdrawal } from "@repo/db/schema";
+import { desc, eq, sql } from "drizzle-orm";
 import { auditEntry } from "../../lib/audit.ts";
 import { ApiError } from "../../lib/errors.ts";
 import {
@@ -12,6 +12,7 @@ import {
   okSchema,
 } from "../../lib/router.ts";
 import { createStripe } from "../../lib/stripe.ts";
+import { getRefundLimit, isWithdrawnSale } from "../../lib/withdrawals.ts";
 
 const orderSchema = z
   .object({
@@ -24,6 +25,8 @@ const orderSchema = z
     status: z.enum(orderStatuses),
     disputeStatus: z.enum(disputeStatuses).nullable(),
     disputeDueAt: dateSchema.nullable(),
+    /** Legal limit to refund a consumer who withdrew, `null` when no refund is due. */
+    refundBy: dateSchema.nullable(),
     invoiceUrl: z.string().nullable(),
     shippingAddress: z.string().nullable(),
     shippedAt: dateSchema.nullable(),
@@ -41,18 +44,27 @@ export const adminOrderRoutes = createRouter()
       method: "get",
       path: "/",
       summary: "List the latest sales",
-      responses: { 200: json(z.array(orderSchema), "Newest first"), ...errorResponses },
+      responses: {
+        200: json(z.array(orderSchema), "The refunds due first, then the newest"),
+        ...errorResponses,
+      },
     }),
     async (c) => {
+      const isDue = sql`${withdrawal.id} is not null and ${salesOrder.status} <> 'refunded'`;
       const rows = await c.var.db
-        .select()
+        .select({ order: salesOrder, withdrawnAt: withdrawal.createdAt })
         .from(salesOrder)
-        .orderBy(desc(salesOrder.createdAt))
+        .leftJoin(withdrawal, isWithdrawnSale)
+        .orderBy(desc(isDue), desc(salesOrder.createdAt))
         .limit(100);
       return c.json(
-        rows.map((row) =>
+        rows.map(({ order: row, withdrawnAt }) =>
           orderSchema.parse({
             ...row,
+            refundBy:
+              withdrawnAt && row.status !== "refunded"
+                ? getRefundLimit(withdrawnAt).toISOString()
+                : null,
             disputeDueAt: row.disputeDueAt?.toISOString() ?? null,
             shippedAt: row.shippedAt?.toISOString() ?? null,
             createdAt: row.createdAt.toISOString(),

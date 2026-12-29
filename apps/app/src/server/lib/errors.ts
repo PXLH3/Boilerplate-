@@ -32,6 +32,7 @@ export const errorCodes = [
   "webhook.in_progress",
   "webhook.invalid_signature",
   "webhook.processing_failed",
+  "withdrawal.not_available",
   ...saasErrorCodes,
 ] as const;
 export type ErrorCode = (typeof errorCodes)[number];

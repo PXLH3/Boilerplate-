@@ -28,6 +28,7 @@ import { healthRoutes } from "./routes/health.ts";
 import { newsletterRoutes } from "./routes/newsletter.ts";
 import { ticketRoutes } from "./routes/tickets.ts";
 import { webhookRoutes } from "./routes/webhooks.ts";
+import { withdrawalRoutes } from "./routes/withdrawals.ts";
 
 const app = createRouter();
 
@@ -65,6 +66,7 @@ const routes = app
   .route("/api/auth", authRoutes)
   .route("/api/account", accountRoutes)
   .route("/api/billing", billingRoutes)
+  .route("/api/withdrawals", withdrawalRoutes)
   .route("/api/files", fileRoutes)
   .route("/api/tickets", ticketRoutes)
   .route("/api/webhooks", webhookRoutes)

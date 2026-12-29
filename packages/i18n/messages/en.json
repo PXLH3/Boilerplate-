@@ -443,5 +443,15 @@
   "cancel_open": "Cancel the subscription",
   "cancel_summary": "Your {plan} plan stays active until {date}, then it ends. No other payment will be taken. We will confirm it at {email}.",
   "cancel_confirm": "Confirm the cancellation",
-  "cancel_keep": "Keep my plan"
+  "cancel_keep": "Keep my plan",
+  "error_withdrawal_not_available": "This purchase can no longer be withdrawn here. Write to the support team if you think it should be.",
+  "email_withdrawal_subject": "Your withdrawal from {name} is recorded",
+  "email_withdrawal_received": "We received your withdrawal on {date}. Keep this email: it is your receipt.",
+  "email_withdrawal_statement": "Contract: {contract}, concluded on {date}.\nName: {name}\nEmail: {email}\nStatement: I withdraw from the contract above.",
+  "email_withdrawal_refund": "The access given by this purchase has ended. Everything you paid for it is refunded by {date} at the latest, with the payment method that you used.",
+  "email_withdrawal_return": "Send the product back within 14 days, at your own expense. The refund can wait until we receive it, or a proof that you sent it.",
+  "email_withdrawal_new": "Withdrawal: refund before {date}",
+  "email_withdrawal_reminder": "Reminder: refund due before {date}",
+  "email_withdrawal_notice": "{name} ({email}) withdrew from {item} on {receivedAt}. The law gives you until {date} to refund it in full. For a parcel, you can wait until it comes back.",
+  "email_withdrawal_action": "Open the sales"
 }
