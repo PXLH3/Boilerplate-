@@ -7,6 +7,25 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.12.0 (2026-12-29)
+
+### Action required
+
+- Make each Workflow of the SaaS extend `ReportedWorkflow` of `server/lib/workflow.ts`, and rename its `run` to `work`. Without it, nobody hears about its failures.
+- The deployment creates a second bucket, `<slug>-backup-<environment>`, and two Workflows. Neither has been tried on a real account yet.
+- Every file of a customer needs a row in the `file` table and its content under `getFileKey`, otherwise the restoration does not know it.
+- Practise the restoration on staging before the launch: `docs/restore.md`. If the SaaS replaces the texts of the privacy page, check that they agree with the new section on backups.
+
+### New
+
+- Alert emails to the addresses of `ADMIN_EMAILS`, at most once per hour: errors of the API, of the regular jobs and of the Workflows, badly processed payments, backup that stopped.
+- Copy of the files each night, erased files kept for 30 days at most, and a Workflow that restores them.
+- `docs/restore.md`, to restore the files and the database.
+
+### Fixed
+
+- A regular job that fails no longer stops the ones that follow it.
+
 ## 0.11.0 (2026-12-29)
 
 ### Action required
