@@ -1,4 +1,3 @@
-import { productIds } from "@repo/config/commerce";
 import { m } from "@repo/i18n/messages";
 import { productNames } from "@repo/i18n/names";
 
@@ -17,6 +16,7 @@ export const disputeStatusNames = {
 
 /** Translated name of what was sold: a product, or a plan for a subscription invoice. */
 export function getItemName(item: string): string {
-  const product = productIds.find((id) => id === item);
-  return product ? productNames[product]() : m.orders_subscription();
+  // Read by any text, because a SaaS that only sells subscriptions has no product at all.
+  const names: Partial<Record<string, () => string>> = productNames;
+  return names[item]?.() ?? m.orders_subscription();
 }

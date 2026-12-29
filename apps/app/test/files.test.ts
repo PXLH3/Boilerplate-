@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { activationAction } from "@repo/config/activation";
 import { features } from "@repo/config/features";
+import { getPlan } from "@repo/config/plans";
 import { activation, file } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
@@ -65,7 +66,7 @@ describe("files", () => {
       organizationId,
       name: "big",
       contentType: "text/plain",
-      size: 50 * 1024 * 1024,
+      size: getPlan("free").limits.storageBytes,
     });
     expect(await readError(await upload(browser))).toEqual({
       status: 403,

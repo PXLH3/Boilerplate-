@@ -7,6 +7,13 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.9.1 (2026-12-29)
+
+### Fixed
+
+- A SaaS that sells no one-time product compiles: `products` can be empty in `commerce.ts`.
+- The storage test reads the limit of the free plan, instead of supposing 50 MB.
+
 ## 0.9.0 (2026-12-28)
 
 First numbered version. It becomes 1.0.0 once it has run on a real Cloudflare account and taken a test payment on Stripe.

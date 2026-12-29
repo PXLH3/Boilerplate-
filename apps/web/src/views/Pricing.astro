@@ -18,9 +18,12 @@ interface Props {
 const { locale } = Astro.props;
 const text = [{}, { locale }] as const;
 const format = (cents: number) => formatMoney(cents, site.currency, locale);
-const soldOnce = features.oneTimePurchases
-  ? products.filter(({ physical }) => !physical || features.shipping)
-  : [];
+// Read by any text, because a SaaS that only sells subscriptions has no product at all.
+const names: Partial<Record<string, typeof m.product_lifetime>> = productNames;
+const soldOnce: readonly { id: string; price: number; physical?: boolean }[] =
+  features.oneTimePurchases
+    ? products.filter(({ physical }) => !physical || features.shipping)
+    : [];
 ---
 
 <Base
@@ -66,7 +69,7 @@ const soldOnce = features.oneTimePurchases
     soldOnce.map(({ id, price }) => (
       <p class="mt-6">
         <a class="underline" href={getAppUrl("/billing", locale)}>
-          {productNames[id](...text)} : {format(price)}
+          {names[id]?.(...text)} : {format(price)}
         </a>
       </p>
     ))
