@@ -51,6 +51,9 @@ const soldOnce: readonly { id: string; price: number; physical?: boolean }[] =
                 { locale },
               )}
           </p>
+          <p class="mt-1 min-h-10 text-sm lg:min-h-5 text-muted-foreground">
+            {prices && m.pricing_withdrawal(...text)}
+          </p>
           <ul class="mt-6 mb-8 list-disc space-y-1 pl-5">
             <li>{m.plan_storage({ size: formatBytes(limits.storageBytes, locale) }, { locale })}</li>
             <li>{m.plan_support(...text)}</li>
@@ -71,6 +74,7 @@ const soldOnce: readonly { id: string; price: number; physical?: boolean }[] =
         <a class="underline" href={getAppUrl("/billing", locale)}>
           {names[id]?.(...text)} : {format(price)}
         </a>
+        <span class="mt-1 block text-sm text-muted-foreground">{m.pricing_withdrawal(...text)}</span>
       </p>
     ))
   }

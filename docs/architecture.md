@@ -54,6 +54,16 @@ Checkout or portal → Stripe → webhook → D1 → access.ts
 - `stripe_event` stores the ID and the status of each event. A failed one is retried by Stripe, or from the admin panel.
 - `access.ts` decides the active plan from the subscription and the offered accesses. Nothing else does.
 - Prices are found by lookup key, so no price ID is stored in the code.
+- `seller` in `commerce.ts` decides who sells: the publisher, or Stripe with Managed Payments. Physical products always stay with the publisher. See [`french-invoices.md`](./french-invoices.md).
+
+## Leaving a purchase
+
+French law gives a consumer two rights, each with its own button on the billing page:
+
+- **Cancel** stops the renewal. The plan stays active until the end of the paid period, and an email confirms it.
+- **Withdraw**, within 14 days and also linked from the footer of the public site, undoes the purchase. `lib/withdrawals.ts` records the request, which counts from that moment, then emails a dated receipt and ends the subscription. `access.ts` takes the plan back at once, even if Stripe does not answer: the daily job finishes the rest. Nothing is refunded automatically. An admin refunds in full from the sales page, where the refunds due come first, and the support address is reminded after 10 days.
+
+A company does not see the second one. The app does not know when a parcel arrives, so a physical product can be withdrawn until 30 days after it is shipped.
 
 ## Files
 

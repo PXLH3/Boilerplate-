@@ -1,4 +1,6 @@
 ---
+import { commerce } from "@repo/config/commerce";
+import { features } from "@repo/config/features";
 import { type Locale, site } from "@repo/config/site";
 import { m } from "@repo/i18n/messages";
 import Legal from "./Legal.astro";
@@ -10,6 +12,18 @@ interface Props {
 
 const { locale } = Astro.props;
 const text = [{}, { locale }] as const;
+const seller = { name: site.name, email: site.supportEmail };
+const payment = [
+  m.terms_payment_body(...text),
+  ...(commerce.seller === "stripe" ? [m.terms_payment_stripe(...text)] : []),
+];
+const withdrawal = [
+  m.terms_withdrawal_body(...text),
+  m.terms_withdrawal_how(seller, { locale }),
+  m.terms_withdrawal_refund(...text),
+  ...(features.shipping ? [m.terms_withdrawal_parcel(...text)] : []),
+  m.terms_withdrawal_form(seller, { locale }),
+];
 ---
 
 <Legal
@@ -19,7 +33,8 @@ const text = [{}, { locale }] as const;
   path="/legal/terms"
   sections={[
     { title: m.terms_service_title(...text), body: m.terms_service_body(...text) },
-    { title: m.terms_payment_title(...text), body: m.terms_payment_body(...text) },
+    { title: m.terms_payment_title(...text), body: payment.join("\n") },
+    { title: m.terms_withdrawal_title(...text), body: withdrawal.join("\n") },
     {
       title: m.terms_contact_title(...text),
       body: m.terms_contact_body({ email: site.supportEmail }, { locale }),
