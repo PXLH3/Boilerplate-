@@ -4,6 +4,8 @@ import { products } from "@repo/config/commerce";
 import { paidPlanIds } from "@repo/config/plans";
 import { getUrls } from "@repo/config/site";
 import { createDatabase } from "@repo/db";
+import { freeAccess } from "@repo/db/schema";
+import { eq } from "drizzle-orm";
 import worker from "../src/server/index.ts";
 
 export const origin = getUrls("local").app;
@@ -13,6 +15,7 @@ export const db = createDatabase(env.DB);
 // The plans and the products are the ones of the SaaS, so the tests never name one. A SaaS that
 // sells no such product skips its tests.
 export const paidPlan = paidPlanIds[0];
+export const largestPlan = paidPlanIds.at(-1) ?? paidPlan;
 export const lifetimeProduct = products.find(({ plan }) => plan);
 export const physicalProduct = products.find(({ physical }) => physical);
 export const password = "correct horse battery";
@@ -151,14 +154,31 @@ export async function createUser(options: UserOptions = {}): Promise<TestUser> {
   return { browser, id: account.user.id, email, organizationId: account.organization.id };
 }
 
+/** Offers the largest plan to an organization for an hour, and returns the ID of the offer. */
+export async function offerPlan(organizationId: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await db.insert(freeAccess).values({
+    id,
+    organizationId,
+    planId: largestPlan,
+    reason: "Test",
+    endsAt: new Date(Date.now() + 60 * 60 * 1000),
+    grantedBy: "test",
+  });
+  return id;
+}
+
 /** Adds a member to the organization of another user, through an invitation. */
 export async function join(owner: TestUser, guest: TestUser, role = "member"): Promise<void> {
+  // Its plan may have a single place: a larger one is offered, only while the guest joins.
+  const offer = await offerPlan(owner.organizationId);
   const { id } = await owner.browser.ok<{ id: string }>(
     "POST",
     "/api/auth/organization/invite-member",
     { email: guest.email, role },
   );
   await guest.browser.ok("POST", "/api/auth/organization/accept-invitation", { invitationId: id });
+  await db.delete(freeAccess).where(eq(freeAccess.id, offer));
 }
 
 /** Uploads a small text file and returns the response. */

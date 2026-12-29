@@ -1,9 +1,12 @@
+import { getPlan, type PlanId, plans } from "@repo/config/plans";
 import { m } from "@repo/i18n/messages";
-import { Button } from "@repo/ui/button";
+import { Button, buttonVariants } from "@repo/ui/button";
 import { Card, CardTitle } from "@repo/ui/card";
 import { Input, Select } from "@repo/ui/input";
 import { Table, Td, Th } from "@repo/ui/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { ErrorAlert } from "../components/ErrorAlert.tsx";
 import { Field } from "../components/Field.tsx";
 import {
@@ -35,8 +38,13 @@ export function TeamPage() {
   return (
     <Page title={m.team_title()}>
       <Loaded query={account}>
-        {({ user, organization }) => (
-          <Team userId={user.id} organizationId={organization.id} role={organization.role} />
+        {({ user, organization, plan }) => (
+          <Team
+            userId={user.id}
+            organizationId={organization.id}
+            role={organization.role}
+            plan={plan}
+          />
         )}
       </Loaded>
     </Page>
@@ -51,10 +59,11 @@ interface TeamProps {
    */
   organizationId: string;
   role: string;
+  plan: PlanId;
 }
 
 /** Cards of the page, once the active organization is known. */
-function Team({ userId, organizationId, role }: TeamProps) {
+function Team({ userId, organizationId, role, plan }: TeamProps) {
   const queryClient = useQueryClient();
   const organizations = useOrganizations();
   const team = useQuery({
@@ -154,30 +163,32 @@ function Team({ userId, organizationId, role }: TeamProps) {
             {canManage && (
               <Card>
                 <CardTitle>{m.team_invite()}</CardTitle>
-                <form
-                  className="space-y-4"
-                  onSubmit={(event) => {
-                    const read = readForm(event);
-                    invite.mutate({ email: read("email"), role: toRole(read("role")) });
-                    event.currentTarget.reset();
-                  }}
-                >
-                  <Field label={m.common_email()}>
-                    <Input name="email" type="email" required />
-                  </Field>
-                  <Field label={m.team_role()}>
-                    <Select name="role">
-                      <option value="member">{m.role_member()}</option>
-                      <option value="admin">{m.role_admin()}</option>
-                    </Select>
-                  </Field>
-                  <ErrorAlert error={invite.error} />
-                  <Button type="submit" disabled={invite.isPending}>
-                    {m.team_invite_submit()}
-                  </Button>
-                </form>
+                <Places used={members.length + pending(invitations).length} plan={plan}>
+                  <form
+                    className="space-y-4"
+                    onSubmit={(event) => {
+                      const read = readForm(event);
+                      invite.mutate({ email: read("email"), role: toRole(read("role")) });
+                      event.currentTarget.reset();
+                    }}
+                  >
+                    <Field label={m.common_email()}>
+                      <Input name="email" type="email" required />
+                    </Field>
+                    <Field label={m.team_role()}>
+                      <Select name="role">
+                        <option value="member">{m.role_member()}</option>
+                        <option value="admin">{m.role_admin()}</option>
+                      </Select>
+                    </Field>
+                    <ErrorAlert error={invite.error} />
+                    <Button type="submit" disabled={invite.isPending}>
+                      {m.team_invite_submit()}
+                    </Button>
+                  </form>
+                </Places>
                 <PendingInvitations
-                  invitations={invitations.filter(({ status }) => status === "pending")}
+                  invitations={pending(invitations)}
                   onCancel={(id) => cancelInvitation.mutate(id)}
                 />
               </Card>
@@ -202,6 +213,40 @@ function Team({ userId, organizationId, role }: TeamProps) {
         )}
       </Loaded>
     </>
+  );
+}
+
+/** Keeps the invitations that can still be accepted. The others take no place. */
+function pending<T extends { status: string; expiresAt: Date }>(invitations: T[]): T[] {
+  return invitations.filter(
+    ({ status, expiresAt }) => status === "pending" && new Date(expiresAt) > new Date(),
+  );
+}
+
+interface PlacesProps {
+  used: number;
+  plan: PlanId;
+  /** Form that invites someone, hidden when the plan is full. */
+  children: ReactNode;
+}
+
+/** Tells how many places the plan has left, and how to get more when there are none. */
+function Places({ used, plan, children }: PlacesProps) {
+  const limit = getPlan(plan).limits.members;
+  const canUpgrade = plans.some(({ limits }) => limits.members > limit);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">{m.team_places({ used, limit })}</p>
+      {used < limit && children}
+      {used >= limit && (
+        <p className="text-sm">{canUpgrade ? m.team_full_upgrade() : m.team_full_remove()}</p>
+      )}
+      {used >= limit && canUpgrade && (
+        <Link className={buttonVariants()} to="/billing">
+          {m.team_see_plans()}
+        </Link>
+      )}
+    </div>
   );
 }
 

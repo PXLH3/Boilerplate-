@@ -1,4 +1,5 @@
 import { features } from "@repo/config/features";
+import { getPlan } from "@repo/config/plans";
 import {
   defaultLocale,
   getEnvironment,
@@ -18,6 +19,7 @@ import { z } from "zod";
 import { invitationEmail } from "../emails/invitation.ts";
 import { resetPasswordEmail } from "../emails/reset-password.ts";
 import { verifyEmail } from "../emails/verify-email.ts";
+import { getActivePlan } from "./access.ts";
 import { getAdminEmails } from "./admin.ts";
 import { sendEmail } from "./email.ts";
 import { refuseLeakedPassword } from "./leaked-password.ts";
@@ -150,6 +152,9 @@ async function refuseAdmin(env: Env, db: Database, userId: string): Promise<void
  */
 export function createAuth({ env, db, waitUntil }: AuthContext) {
   const urls = getUrls(getEnvironment(env.ENVIRONMENT));
+  /** Reads how many people the plan of an organization allows. */
+  const getMemberLimit = async (organizationId: string) =>
+    getPlan(await getActivePlan(db, organizationId)).limits.members;
 
   return betterAuth({
     appName: site.name,
@@ -243,6 +248,12 @@ export function createAuth({ env, db, waitUntil }: AuthContext) {
         // `routes/organization.ts` does it, with its subscription and its files.
         disableOrganizationDeletion: true,
         requireEmailVerificationOnInvitation: true,
+        membershipLimit: (_user, { id }) => getMemberLimit(id),
+        // An invitation takes a place, so that nobody is refused when they accept it.
+        invitationLimit: async ({ organization: { id } }) => {
+          const members = await db.$count(schema.member, eq(schema.member.organizationId, id));
+          return (await getMemberLimit(id)) - members;
+        },
         organizationHooks: {
           beforeCreateOrganization: async ({ organization }) => ({ data: cleanName(organization) }),
           beforeUpdateOrganization: async ({ organization }) => ({ data: cleanName(organization) }),

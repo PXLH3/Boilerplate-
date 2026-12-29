@@ -1,3 +1,4 @@
+import { features } from "@repo/config/features";
 import {
   getPlan,
   type Interval,
@@ -101,6 +102,11 @@ export function BillingPage() {
               paidPlanIds.map((planId) => (
                 <Card key={planId}>
                   <CardTitle>{planNames[planId]()}</CardTitle>
+                  {features.teams && (
+                    <p className="mb-4 text-sm">
+                      {m.plan_members({ count: getPlan(planId).limits.members })}
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
                     {intervals.map((interval) => (
                       <Button

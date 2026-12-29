@@ -9,8 +9,13 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 
 ## 0.14.0 (2026-12-29)
 
+### Action required
+
+- Each plan of `plans.ts` has a new limit, `members`: people in one organization, pending invitations included. There was none before. Members already there stay, whatever the new limit.
+
 ### New
 
+- Number of members per plan, shown on the pricing page and on the team page, and checked by the server.
 - Team page: a manager renames the organization, a member leaves it, and an owner deletes it with its files, its tickets and its subscription, after typing their password.
 
 ### Fixed

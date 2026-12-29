@@ -14,16 +14,24 @@ export interface Plan {
    * keep both amounts equal.
    */
   prices: Record<Interval, number> | null;
-  limits: { storageBytes: number };
+  limits: {
+    storageBytes: number;
+    /**
+     * People in one organization, pending invitations included. 100 at most: the team page shows no
+     * more. When a plan gets smaller nobody is removed, only new people are refused. Not used
+     * without `features.teams`.
+     */
+    members: number;
+  };
 }
 
 /** Plans from the lowest to the highest. This order decides which one wins when two are active. */
 export const plans: readonly Plan[] = [
-  { id: "free", prices: null, limits: { storageBytes: 50 * 1024 * 1024 } },
+  { id: "free", prices: null, limits: { storageBytes: 50 * 1024 * 1024, members: 1 } },
   {
     id: "pro",
     prices: { month: 1900, year: 19000 },
-    limits: { storageBytes: 10 * 1024 * 1024 * 1024 },
+    limits: { storageBytes: 10 * 1024 * 1024 * 1024, members: 10 },
   },
 ];
 

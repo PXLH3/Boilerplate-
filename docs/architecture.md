@@ -41,6 +41,8 @@ Names that the boilerplate could take later carry a prefix: `saas_` for a table 
 
 Better Auth handles accounts, sessions, organizations and invitations, under `/api/auth/*`. A signup creates a personal organization named `personal-<user ID>`. A user who later belongs to none gets a new one, under an ID never used before. An email must be confirmed before the first sign-in. Turnstile protects the public forms outside local.
 
+The plan sets how many people an organization can have. A pending invitation takes a place. When a plan gets smaller nobody is removed: only new people are refused.
+
 From the team page, a manager renames the organization and a member leaves it, except its only owner. An owner deletes it with their password, through `routes/organization.ts`: payments first, then files, then rows, for all its members. The only organization of a user is deleted with their account.
 
 `packages/db/src/schema/auth.ts` is generated from the options of `server/lib/auth.ts`, through `better-auth.config.ts`.

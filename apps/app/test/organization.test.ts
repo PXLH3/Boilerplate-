@@ -1,9 +1,20 @@
 import { env } from "cloudflare:workers";
 import { features } from "@repo/config/features";
-import { file, member, organization, ticket } from "@repo/db/schema";
+import { getPlan, plans } from "@repo/config/plans";
+import { file, invitation, member, organization, ticket, user } from "@repo/db/schema";
 import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createUser, db, join, password, readError, type TestUser, upload } from "./helpers.ts";
+import {
+  createUser,
+  db,
+  join,
+  largestPlan,
+  offerPlan,
+  password,
+  readError,
+  type TestUser,
+  upload,
+} from "./helpers.ts";
 import { createCustomer, mockStripe } from "./stripe.ts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -176,6 +187,91 @@ describe.runIf(features.teams)("deletion of an organization", () => {
     expect((await remove(team, team.organizationId)).status).toBe(500);
     const { files } = await team.browser.ok<{ files: unknown[] }>("GET", "/api/files");
     expect(files).toMatchObject([{ name: "shared.txt" }]);
+  });
+});
+
+describe.runIf(features.teams)("members of a plan", () => {
+  /** Sends an invitation to a new address. */
+  const invite = ({ browser }: TestUser) =>
+    browser.send("POST", "/api/auth/organization/invite-member", {
+      body: { email: `test-agent-${crypto.randomUUID()}@example.com`, role: "member" },
+    });
+
+  /** Adds pending invitations without the API, whose rate limit would stop the largest plans. */
+  const addInvitations = async ({ id, organizationId }: TestUser, count: number) => {
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+    for (let index = 0; index < count; index++) {
+      await db.insert(invitation).values({
+        id: `${organizationId}-${index}`,
+        organizationId,
+        email: `test-agent-${index}@example.com`,
+        role: "member",
+        expiresAt,
+        inviterId: id,
+      });
+    }
+  };
+
+  it("counts the pending invitations, but not the expired ones", async () => {
+    const owner = await createUser();
+    await offerPlan(owner.organizationId);
+    const { members } = getPlan(largestPlan).limits;
+    await addInvitations(owner, members - 2);
+    expect((await invite(owner)).status).toBe(200);
+    expect(await readError(await invite(owner))).toEqual({
+      status: 403,
+      code: "INVITATION_LIMIT_REACHED",
+    });
+
+    await db
+      .update(invitation)
+      .set({ expiresAt: new Date(0) })
+      .where(eq(invitation.id, `${owner.organizationId}-0`));
+    expect((await invite(owner)).status).toBe(200);
+  });
+
+  it("removes nobody when the plan gets smaller, but refuses one more person", async () => {
+    const owner = await createUser();
+    const guest = await createUser();
+    const { members } = getPlan("free").limits;
+    // One more than the free plan allows, as after the end of a larger one.
+    for (let index = 0; index < members; index++) {
+      const id = crypto.randomUUID();
+      await db.insert(user).values({ id, name: "Test", email: `test-agent-${id}@example.com` });
+      await db.insert(member).values({
+        id,
+        organizationId: owner.organizationId,
+        userId: id,
+        role: "member",
+        createdAt: new Date(),
+      });
+    }
+    expect((await invite(owner)).status).toBe(403);
+    const invitationId = crypto.randomUUID();
+    await db.insert(invitation).values({
+      id: invitationId,
+      organizationId: owner.organizationId,
+      email: guest.email,
+      role: "member",
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      inviterId: owner.id,
+    });
+    const accepted = await guest.browser.send("POST", "/api/auth/organization/accept-invitation", {
+      body: { invitationId },
+    });
+    expect(await readError(accepted)).toEqual({
+      status: 403,
+      code: "ORGANIZATION_MEMBERSHIP_LIMIT_REACHED",
+    });
+    const { organizationId } = owner;
+    expect(await db.$count(member, eq(member.organizationId, organizationId))).toBe(members + 1);
+  });
+
+  it("stays between one person and what the team page can show", () => {
+    for (const { limits } of plans) {
+      expect(limits.members).toBeGreaterThanOrEqual(1);
+      expect(limits.members).toBeLessThanOrEqual(100);
+    }
   });
 });
 

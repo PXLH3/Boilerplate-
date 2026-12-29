@@ -501,5 +501,12 @@
   "team_delete_body": "Cette action supprime {name} pour tous ses membres, avec ses fichiers et ses tickets, et arrête son abonnement immédiatement. Elle est irréversible.",
   "team_delete_submit": "Supprimer définitivement",
   "error_organization_not_active": "L’organisation active a changé, peut-être dans un autre onglet. Rechargez la page et vérifiez son nom.",
-  "error_only_organization": "C’est votre seule organisation. Pour tout supprimer, supprimez votre compte dans les paramètres."
+  "error_only_organization": "C’est votre seule organisation. Pour tout supprimer, supprimez votre compte dans les paramètres.",
+  "plan_members": "Membres par organisation : {count}",
+  "team_places": "Places prises : {used} sur {limit}",
+  "team_full_upgrade": "Pour inviter quelqu’un, passez à une offre plus grande.",
+  "team_full_remove": "Pour inviter quelqu’un, retirez d’abord un membre ou annulez une invitation.",
+  "team_see_plans": "Voir les offres",
+  "error_no_place_left": "Toutes les places de votre offre sont prises.",
+  "error_organization_full": "Cette organisation n’a plus de place dans son offre. Prévenez la personne qui vous a invité."
 }

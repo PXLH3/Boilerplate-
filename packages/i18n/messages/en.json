@@ -501,5 +501,12 @@
   "team_delete_body": "This deletes {name} for all its members, with its files and its support tickets, and stops its subscription immediately. It cannot be undone.",
   "team_delete_submit": "Delete for good",
   "error_organization_not_active": "The active organization has changed, perhaps in another tab. Reload the page and check its name.",
-  "error_only_organization": "This is your only organization. To delete everything, delete your account in the settings."
+  "error_only_organization": "This is your only organization. To delete everything, delete your account in the settings.",
+  "plan_members": "Members per organization: {count}",
+  "team_places": "Places taken: {used} of {limit}",
+  "team_full_upgrade": "To invite someone, move to a larger plan.",
+  "team_full_remove": "To invite someone, first remove a member or cancel an invitation.",
+  "team_see_plans": "See the plans",
+  "error_no_place_left": "All the places of your plan are taken.",
+  "error_organization_full": "This organization has no place left in its plan. Tell the person who invited you."
 }
