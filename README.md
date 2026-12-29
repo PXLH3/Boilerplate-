@@ -64,7 +64,10 @@ Set `BETTER_AUTH_SECRET` in `apps/app/.dev.vars` to the result of `openssl rand 
 
 - create every price with `tax_behavior=inclusive`, with the lookup keys `pro_month`, `pro_year`, `lifetime` and `merch`;
 - send the webhook the events listed in [Go live](#go-live);
-- with `automaticTax`, turn on Stripe Tax and register each country where you owe tax.
+- with `automaticTax`, turn on Stripe Tax and register each country where you owe tax;
+- with `seller: "stripe"`, turn on Managed Payments and give each product an eligible tax code.
+
+[`docs/french-invoices.md`](./docs/french-invoices.md) compares both sellers, and sums up the French electronic invoices.
 
 Fill `site.legal` in `packages/config` before going live.
 

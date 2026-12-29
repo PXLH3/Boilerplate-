@@ -5,12 +5,22 @@ type ShippingCountry =
 
 /** How the SaaS sells. Read by the API and by the public site. */
 export const commerce: {
+  seller: "self" | "stripe";
   automaticTax: boolean;
   trialDays: number;
   shippingCountries: readonly ShippingCountry[];
   shippingPrice: number;
 } = {
   /**
+   * Who collects the money and the tax of the digital products.
+   * `"self"`: you do, with the tax mode below.
+   * `"stripe"`: Stripe Managed Payments charges and declares the tax of each country, sends the
+   * receipts and answers the disputes, for a higher fee. Read `docs/french-invoices.md` first.
+   * Physical products are always sold by you: Stripe refuses them.
+   */
+  seller: "self",
+  /**
+   * Tax mode when you are the seller.
    * `false`: the seller does not charge VAT (French "franchise en base"), and invoices say so.
    * `true`: Stripe Tax computes the tax of each country where the seller is registered.
    * Either way, create Stripe prices with `tax_behavior=inclusive`: it cannot change later.

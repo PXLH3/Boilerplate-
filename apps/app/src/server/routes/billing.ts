@@ -26,7 +26,13 @@ import {
   jsonBody,
   okSchema,
 } from "../lib/router.ts";
-import { createStripe, getOrCreateCustomer, getPriceId } from "../lib/stripe.ts";
+import {
+  createStripe,
+  getOrCreateCustomer,
+  getPriceId,
+  isSoldByStripe,
+  vatExemptFooter,
+} from "../lib/stripe.ts";
 import {
   denyImpersonation,
   requireManager,
@@ -183,7 +189,7 @@ export const billingRoutes = createRouter()
           { price: await getPriceId(stripe, getLookupKey(planId, interval)), quantity: 1 },
         ],
         allow_promotion_codes: true,
-        ...(await checkoutTaxOptions(db, organizationId)),
+        ...(await getSellerOptions(db, organizationId)),
         subscription_data: {
           metadata: { organizationId },
           ...(trialDays > 0 && { trial_period_days: trialDays }),
@@ -226,8 +232,14 @@ export const billingRoutes = createRouter()
         locale: getUserLocale(user),
         line_items: [{ price: await getPriceId(stripe, productId), quantity: 1 }],
         allow_promotion_codes: true,
-        ...(await checkoutTaxOptions(db, organizationId)),
-        invoice_creation: { enabled: true },
+        ...(await getSellerOptions(db, organizationId, physical)),
+        // Stripe sends its own receipt when it is the seller.
+        ...(!isSoldByStripe(physical) && {
+          invoice_creation: {
+            enabled: true,
+            ...(!commerce.automaticTax && { invoice_data: { footer: vatExemptFooter } }),
+          },
+        }),
         metadata: { organizationId, productId },
         ...(physical && {
           shipping_address_collection: {
@@ -363,10 +375,12 @@ export const billingRoutes = createRouter()
   );
 
 /**
- * Address and tax options shared by both kinds of Checkout. A company can also give its VAT
- * number when Stripe computes the tax.
+ * Seller, address and tax options shared by both kinds of Checkout. When Stripe is the seller, it
+ * asks for the address and the VAT number itself, and refuses these options. Otherwise a company
+ * can give its VAT number when Stripe computes the tax.
  */
-async function checkoutTaxOptions(db: Database, organizationId: string) {
+async function getSellerOptions(db: Database, organizationId: string, isPhysical = false) {
+  if (isSoldByStripe(isPhysical)) return { managed_payments: { enabled: true } };
   const [profile] = await db
     .select({ type: billingProfile.type })
     .from(billingProfile)

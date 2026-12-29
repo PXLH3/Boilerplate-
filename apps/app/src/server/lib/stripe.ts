@@ -29,7 +29,12 @@ export function createStripe(env: Env): Stripe {
 }
 
 /** Printed on each invoice when the seller does not charge VAT. */
-const vatExemptFooter = "TVA non applicable, art. 293 B du CGI";
+export const vatExemptFooter = "TVA non applicable, art. 293 B du CGI";
+
+/** Tells if Stripe sells an item in place of the publisher. It refuses the physical products. */
+export function isSoldByStripe(isPhysical = false): boolean {
+  return commerce.seller === "stripe" && !isPhysical;
+}
 
 /** Returns the Stripe customer of an organization, and creates it the first time. */
 export async function getOrCreateCustomer(
@@ -60,7 +65,9 @@ export async function getOrCreateCustomer(
           country: profile.country,
         },
       }),
-      ...(!commerce.automaticTax && { invoice_settings: { footer: vatExemptFooter } }),
+      // Stripe writes its own invoices when it is the seller.
+      ...(!isSoldByStripe() &&
+        !commerce.automaticTax && { invoice_settings: { footer: vatExemptFooter } }),
     },
     // Two clicks at the same time must not create two customers.
     { idempotencyKey: `customer-${organizationId}-${email}` },

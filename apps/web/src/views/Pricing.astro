@@ -75,6 +75,10 @@ const soldOnce: readonly { id: string; price: number; physical?: boolean }[] =
     ))
   }
   <p class="mt-6 text-sm text-muted-foreground">
-    {commerce.automaticTax ? m.pricing_tax(...text) : m.pricing_vat_exempt(...text)}
+    {
+      commerce.automaticTax || commerce.seller === "stripe"
+        ? m.pricing_tax(...text)
+        : m.pricing_vat_exempt(...text)
+    }
   </p>
 </Base>
