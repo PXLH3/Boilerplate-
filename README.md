@@ -18,6 +18,7 @@ It includes a public site, sign-in, organizations, payments, file storage, suppo
 | File storage              | Cloudflare R2                                                               |
 | Sign-in and organizations | Better Auth                                                                 |
 | Emails                    | Cloudflare Email Service (beta)                                             |
+| Long jobs                 | Cloudflare Workflows, in the code of each SaaS                              |
 | Languages                 | English and French, with Paraglide                                          |
 | Payments                  | Stripe                                                                      |
 | Protection                | Cloudflare CDN, WAF, Turnstile and Access                                   |

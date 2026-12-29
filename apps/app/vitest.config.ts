@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
+import { saasWorkflows } from "./src/saas/workflow-settings.ts";
+import { getWorkflowName } from "./workflows.config.ts";
 
 /**
  * Runs the tests inside the Workers runtime, with local D1, R2 and rate limits. `--mode modules-on`
@@ -25,6 +27,13 @@ export default defineConfig(async ({ mode }) => {
         config: true,
         remoteBindings: false,
         miniflare: {
+          // Gives each Workflow of the SaaS to `introspectWorkflow`, in `env` under its class name.
+          workflows: Object.fromEntries(
+            Object.entries(saasWorkflows).map(([className, { name }]) => [
+              className,
+              { name: getWorkflowName(name, "local"), className },
+            ]),
+          ),
           bindings: {
             TEST_MIGRATIONS: migrations,
             TEST_SAAS_MIGRATIONS: saasMigrations,

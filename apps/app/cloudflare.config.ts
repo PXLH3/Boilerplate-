@@ -3,6 +3,7 @@ import { getEnvironment, getUrls, site } from "@repo/config/site";
 import { bindings, defineConfig, triggers } from "cf/config";
 import { saasBindings } from "./src/saas/bindings.ts";
 import * as entrypoint from "./src/server/index.ts" with { type: "cf-worker" };
+import { declareWorkflows } from "./workflows.config.ts";
 
 /** Also used by the `db:migrate:local` script of `package.json`. */
 const localDatabaseId = "00000000-0000-4000-8000-000000000000";
@@ -28,6 +29,7 @@ export default defineConfig(({ mode }) => {
       previewUrls: false,
       // Daily KPI snapshot, just after midnight UTC.
       triggers: [triggers.scheduled({ schedule: "5 0 * * *" })],
+      exports: declareWorkflows(environment),
       observability: { enabled: true, issues: { enabled: true } },
       env: {
         ENVIRONMENT: bindings.text(environment),

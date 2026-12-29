@@ -17,6 +17,7 @@ Every SaaS starts as a copy of this repository and keeps merging its new version
 | --------------------------------------------------------------------- | -------------------------------------------------------- |
 | Business rules and calls to services                                  | `apps/app/src/saas/routes.ts`, under `/api/saas`         |
 | Secrets and Cloudflare resources                                      | `apps/app/src/saas/bindings.ts`                          |
+| Long or regular jobs, as Workflows                                    | `apps/app/src/saas/workflows.ts` and its settings        |
 | Error codes and their messages                                        | `apps/app/src/saas/errors.ts` and `client/errors.ts`     |
 | Dashboard and other pages of the app                                  | `apps/app/src/saas/client`                               |
 | Tables and migrations                                                 | `packages/db/saas`                                       |
@@ -57,6 +58,12 @@ Checkout or portal → Stripe → webhook → D1 → access.ts
 ## Files
 
 The browser uploads to the API, which checks the size and the quota, writes the content to R2, then the row to D1. If the row fails, the content is deleted. Downloads go through the API, which checks the organization.
+
+## Long jobs
+
+Cloudflare cancels `waitUntil` 30 seconds after the answer. A longer job is a Workflow: each step is saved, tried again on failure, and can wait for hours. The classes and their settings are in `src/saas`. `workflows.config.ts` declares them with the region of the database, and erases finished instances after 3 days. A Workflow with `schedules` is also the way to add a regular job to a SaaS.
+
+A step can run twice, so it must give the same result the second time. Keep identifiers in its parameters and results, not personal data: read that from D1 or R2.
 
 ## Emails
 
