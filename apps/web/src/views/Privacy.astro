@@ -13,6 +13,7 @@ const { locale } = Astro.props;
 const text = [{}, { locale }] as const;
 const providers = [
   m.privacy_providers_body(...text),
+  m.privacy_password_check(...text),
   ...(features.imageCheck ? [m.privacy_image_check(...text)] : []),
 ].join(" ");
 ---

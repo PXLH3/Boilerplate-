@@ -481,5 +481,7 @@
   "system_backup": "Dernière sauvegarde",
   "system_no_backup": "Aucune pour le moment",
   "privacy_backup_title": "Sauvegardes",
-  "privacy_backup_body": "Nous gardons une copie des fichiers et de la base de données, pour réparer un accident. Ce que vous supprimez en disparaît au bout de 30 jours au plus, et ne sert à rien d’autre entre-temps."
+  "privacy_backup_body": "Nous gardons une copie des fichiers et de la base de données, pour réparer un accident. Ce que vous supprimez en disparaît au bout de 30 jours au plus, et ne sert à rien d’autre entre-temps.",
+  "error_leaked_password": "Ce mot de passe figure dans une fuite de données connue. Choisissez-en un autre.",
+  "privacy_password_check": "Quand vous choisissez un mot de passe, nous demandons à Have I Been Pwned s’il a déjà fuité. Nous n’envoyons que cinq caractères d’une empreinte, qui ne révèlent ni le mot de passe ni votre identité."
 }

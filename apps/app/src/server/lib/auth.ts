@@ -20,6 +20,7 @@ import { resetPasswordEmail } from "../emails/reset-password.ts";
 import { verifyEmail } from "../emails/verify-email.ts";
 import { getAdminEmails } from "./admin.ts";
 import { sendEmail } from "./email.ts";
+import { refuseLeakedPassword } from "./leaked-password.ts";
 
 interface AuthContext {
   env: Env;
@@ -172,6 +173,7 @@ export function createAuth({ env, db, waitUntil }: AuthContext) {
         },
       },
     }),
+    hooks: { before: refuseLeakedPassword },
     emailVerification: {
       sendOnSignUp: true,
       sendOnSignIn: true,

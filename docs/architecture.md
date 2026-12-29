@@ -43,6 +43,8 @@ Better Auth handles accounts, sessions, organizations and invitations, under `/a
 
 `packages/db/src/schema/auth.ts` is generated from the options of `server/lib/auth.ts`, through `better-auth.config.ts`.
 
+A new password that appears in a public leak is refused, at signup, on a change and on a reset. `lib/leaked-password.ts` asks Have I Been Pwned, which only receives five characters of a hash. When this service does not answer within 3 seconds, the password is accepted.
+
 ## Payments
 
 ```

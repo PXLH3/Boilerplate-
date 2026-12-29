@@ -481,5 +481,7 @@
   "system_backup": "Last backup",
   "system_no_backup": "None yet",
   "privacy_backup_title": "Backups",
-  "privacy_backup_body": "We keep a copy of the files and of the database, to repair an accident. What you delete disappears from it after 30 days at most, and is not used meanwhile."
+  "privacy_backup_body": "We keep a copy of the files and of the database, to repair an accident. What you delete disappears from it after 30 days at most, and is not used meanwhile.",
+  "error_leaked_password": "This password appears in a known data leak. Choose another one.",
+  "privacy_password_check": "When you choose a password, we ask Have I Been Pwned if it has leaked. We only send five characters of a hash, which reveal neither the password nor who you are."
 }

@@ -49,6 +49,7 @@ const authMessages: Record<string, () => string> = {
   INVALID_PASSWORD: m.error_wrong_password,
   INVALID_TOKEN: m.reset_invalid,
   INVITATION_NOT_FOUND: m.invitation_missing,
+  PASSWORD_COMPROMISED: m.error_leaked_password,
   PASSWORD_TOO_LONG: m.error_password_length,
   PASSWORD_TOO_SHORT: m.error_password_length,
   SESSION_EXPIRED: m.error_unauthorized,
