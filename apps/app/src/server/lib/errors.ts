@@ -25,6 +25,8 @@ export const errorCodes = [
   "internal",
   "not_found",
   "order.disputed",
+  "organization.not_active",
+  "organization.only_one",
   "rate_limited",
   "request.invalid",
   "ticket.closed",

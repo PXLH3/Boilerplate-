@@ -3,7 +3,6 @@ import { planIds } from "@repo/config/plans";
 import { locales } from "@repo/config/site";
 import {
   account,
-  billingCustomer,
   billingProfile,
   emailLog,
   file,
@@ -25,12 +24,11 @@ import { getActivePlan } from "../lib/access.ts";
 import { isAdmin } from "../lib/admin.ts";
 import { auditEntry } from "../lib/audit.ts";
 import { getUserLocale } from "../lib/auth.ts";
+import { confirmIdentity, emptyOrganizations } from "../lib/deletion.ts";
 import { ApiError } from "../lib/errors.ts";
 import { createRouter, errorResponses, json, jsonBody, okSchema } from "../lib/router.ts";
 import { exportSaasData } from "../lib/saas-data.ts";
-import { deleteOrganizationFiles } from "../lib/storage.ts";
-import { createStripe } from "../lib/stripe.ts";
-import { denyImpersonation, requireMember, requireSession } from "../middleware/auth.ts";
+import { denyImpersonation, isOwner, requireMember, requireSession } from "../middleware/auth.ts";
 
 const accountSchema = z
   .object({
@@ -108,7 +106,7 @@ export const accountRoutes = createRouter()
         .where(eq(member.userId, userId));
       // Billing data belongs to an organization: only its owner can export it.
       const ownedIds = memberships
-        .filter(({ role }) => role.split(",").includes("owner"))
+        .filter(({ role }) => isOwner(role))
         .map(({ organizationId }) => organizationId);
 
       // Tokens and password hashes are secrets, not personal data: they are never selected.
@@ -219,36 +217,11 @@ export const accountRoutes = createRouter()
       responses: { 200: json(okSchema, "The account is deleted"), ...errorResponses },
     }),
     async (c) => {
-      const { db, auth } = c.var;
+      const { db } = c.var;
       const { id: userId, email } = c.var.user;
-      const { password } = c.req.valid("json");
-      const [credential] = await db
-        .select({ id: account.id })
-        .from(account)
-        .where(and(eq(account.userId, userId), eq(account.providerId, "credential")));
-      if (credential) {
-        try {
-          await auth.api.verifyPassword({ body: { password }, headers: c.req.raw.headers });
-        } catch {
-          throw new ApiError(400, "account.wrong_password");
-        }
-      } else if (Date.now() - c.var.session.createdAt.getTime() > 10 * 60 * 1000) {
-        throw new ApiError(403, "account.sign_in_again");
-      }
-
-      const ownedIds = await findOrganizationsToDelete(c.var.db, userId);
-      if (ownedIds.length > 0) {
-        const customers = await db
-          .select({ id: billingCustomer.stripeCustomerId })
-          .from(billingCustomer)
-          .where(inArray(billingCustomer.organizationId, ownedIds));
-        // Payments stop first: if a later step fails, the user can safely try again.
-        if (customers.length > 0) {
-          const stripe = createStripe(c.env);
-          for (const customer of customers) await deleteCustomer(stripe, customer.id);
-        }
-        for (const id of ownedIds) await deleteOrganizationFiles(c.env.FILES, id);
-      }
+      await confirmIdentity(c.var, c.req.raw.headers, c.req.valid("json").password);
+      const ownedIds = await findOrganizationsToDelete(db, userId);
+      await emptyOrganizations(c.env, db, ownedIds);
 
       // The tables that depend on an organization or a user are deleted by their foreign keys,
       // the ones of `packages/db/saas` included.
@@ -316,23 +289,9 @@ async function findOrganizationsToDelete(
     Object.groupBy(members, (row) => row.organizationId),
   )) {
     const others = (all ?? []).filter((row) => row.userId !== userId);
-    const isOwner = (row: { role: string }) => row.role.split(",").includes("owner");
     if (others.length === 0) toDelete.push(organizationId);
-    else if (!others.some(isOwner)) throw new ApiError(409, "account.owns_team");
+    else if (!others.some(({ role }) => isOwner(role)))
+      throw new ApiError(409, "account.owns_team");
   }
   return toDelete;
-}
-
-/** Deletes a Stripe customer, which cancels its subscriptions. Accepts one already deleted. */
-async function deleteCustomer(
-  stripe: ReturnType<typeof createStripe>,
-  customerId: string,
-): Promise<void> {
-  try {
-    await stripe.customers.del(customerId);
-  } catch (error) {
-    const isMissing =
-      error instanceof Error && "code" in error && error.code === "resource_missing";
-    if (!isMissing) throw error;
-  }
 }

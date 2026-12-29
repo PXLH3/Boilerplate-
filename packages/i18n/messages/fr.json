@@ -491,5 +491,15 @@
   "settings_devices_unknown": "Appareil inconnu",
   "settings_devices_support": "Notre assistance, pour vous aider",
   "settings_devices_sign_out": "Déconnecter",
-  "settings_devices_sign_out_name": "Déconnecter : {name}"
+  "settings_devices_sign_out_name": "Déconnecter : {name}",
+  "team_rename": "Renommer",
+  "team_rename_label": "Nom de l’organisation",
+  "team_leave": "Quitter l’organisation",
+  "team_leave_body": "Vous perdrez aussitôt l’accès à {name}. Vos fichiers restent à l’équipe. Pour revenir, il vous faudra une nouvelle invitation.",
+  "team_leave_only_owner": "Vous êtes le seul propriétaire de {name}. Donnez ce rôle à quelqu’un d’autre avant de partir.",
+  "team_delete": "Supprimer l’organisation",
+  "team_delete_body": "Cette action supprime {name} pour tous ses membres, avec ses fichiers et ses tickets, et arrête son abonnement immédiatement. Elle est irréversible.",
+  "team_delete_submit": "Supprimer définitivement",
+  "error_organization_not_active": "L’organisation active a changé, peut-être dans un autre onglet. Rechargez la page et vérifiez son nom.",
+  "error_only_organization": "C’est votre seule organisation. Pour tout supprimer, supprimez votre compte dans les paramètres."
 }

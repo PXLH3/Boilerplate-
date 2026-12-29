@@ -491,5 +491,15 @@
   "settings_devices_unknown": "Unknown device",
   "settings_devices_support": "Our support team, to help you",
   "settings_devices_sign_out": "Sign out",
-  "settings_devices_sign_out_name": "Sign out: {name}"
+  "settings_devices_sign_out_name": "Sign out: {name}",
+  "team_rename": "Rename",
+  "team_rename_label": "Name of the organization",
+  "team_leave": "Leave the organization",
+  "team_leave_body": "You will lose access to {name} at once. Your files stay with the team. To come back, you will need a new invitation.",
+  "team_leave_only_owner": "You are the only owner of {name}. Give this role to someone else before you leave.",
+  "team_delete": "Delete the organization",
+  "team_delete_body": "This deletes {name} for all its members, with its files and its support tickets, and stops its subscription immediately. It cannot be undone.",
+  "team_delete_submit": "Delete for good",
+  "error_organization_not_active": "The active organization has changed, perhaps in another tab. Reload the page and check its name.",
+  "error_only_organization": "This is your only organization. To delete everything, delete your account in the settings."
 }

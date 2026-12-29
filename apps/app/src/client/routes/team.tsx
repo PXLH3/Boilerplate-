@@ -6,8 +6,13 @@ import { Table, Td, Th } from "@repo/ui/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ErrorAlert } from "../components/ErrorAlert.tsx";
 import { Field } from "../components/Field.tsx";
+import {
+  DeleteOrganization,
+  LeaveOrganization,
+  OrganizationName,
+} from "../components/OrganizationActions.tsx";
 import { Loaded, Page } from "../components/Page.tsx";
-import { isManager, useAccount } from "../hooks/use-account.ts";
+import { isManager, isOwner, useAccount, useOrganizations } from "../hooks/use-account.ts";
 import { authClient, callAuth } from "../lib/auth.ts";
 import { readForm } from "../lib/form.ts";
 
@@ -27,16 +32,41 @@ function toRole(value: string): Role {
 /** Members and invitations of the active organization. Better Auth checks every right. */
 export function TeamPage() {
   const account = useAccount();
+  return (
+    <Page title={m.team_title()}>
+      <Loaded query={account}>
+        {({ user, organization }) => (
+          <Team userId={user.id} organizationId={organization.id} role={organization.role} />
+        )}
+      </Loaded>
+    </Page>
+  );
+}
+
+interface TeamProps {
+  userId: string;
+  /**
+   * Sent with every request. The session of Better Auth can still name an organization that the
+   * user left, or another one chosen in another tab.
+   */
+  organizationId: string;
+  role: string;
+}
+
+/** Cards of the page, once the active organization is known. */
+function Team({ userId, organizationId, role }: TeamProps) {
   const queryClient = useQueryClient();
+  const organizations = useOrganizations();
   const team = useQuery({
-    queryKey: ["team"],
-    queryFn: () => callAuth(authClient.organization.getFullOrganization()),
+    queryKey: ["team", organizationId],
+    queryFn: () =>
+      callAuth(authClient.organization.getFullOrganization({ query: { organizationId } })),
   });
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["team"] });
 
   const invite = useMutation({
     mutationFn: (values: { email: string; role: Role }) =>
-      callAuth(authClient.organization.inviteMember(values)),
+      callAuth(authClient.organization.inviteMember({ ...values, organizationId })),
     onSuccess: refresh,
   });
   const cancelInvitation = useMutation({
@@ -46,26 +76,25 @@ export function TeamPage() {
   });
   const changeRole = useMutation({
     mutationFn: (values: { memberId: string; role: Role }) =>
-      callAuth(authClient.organization.updateMemberRole(values)),
+      callAuth(authClient.organization.updateMemberRole({ ...values, organizationId })),
     onSuccess: refresh,
   });
   const removeMember = useMutation({
     mutationFn: (memberIdOrEmail: string) =>
-      callAuth(authClient.organization.removeMember({ memberIdOrEmail })),
+      callAuth(authClient.organization.removeMember({ memberIdOrEmail, organizationId })),
     onSuccess: refresh,
   });
 
-  const canManage = isManager(account.data?.organization.role ?? "");
-  const ownId = account.data?.user.id;
+  const canManage = isManager(role);
 
   return (
-    <Page title={m.team_title()}>
+    <>
       <ErrorAlert error={cancelInvitation.error ?? changeRole.error ?? removeMember.error} />
       <Loaded query={team}>
         {({ name, members, invitations }) => (
           <>
             <Card>
-              <CardTitle>{name}</CardTitle>
+              <OrganizationName id={organizationId} name={name} canRename={canManage} />
               <Table>
                 <thead>
                   <tr>
@@ -82,7 +111,7 @@ export function TeamPage() {
                         <span className="block text-muted-foreground">{member.user.email}</span>
                       </Td>
                       <Td label={m.team_role()}>
-                        {canManage && member.userId !== ownId ? (
+                        {canManage && member.userId !== userId ? (
                           <Select
                             aria-label={m.team_role()}
                             className="w-auto"
@@ -106,7 +135,7 @@ export function TeamPage() {
                         )}
                       </Td>
                       <Td className="text-right">
-                        {canManage && member.userId !== ownId && (
+                        {canManage && member.userId !== userId && (
                           <Button
                             variant="ghost"
                             size="sm"
@@ -154,10 +183,25 @@ export function TeamPage() {
               </Card>
             )}
             <CreateOrganization />
+            <div className="flex flex-wrap items-start gap-2">
+              {members.length > 1 && (
+                <LeaveOrganization
+                  id={organizationId}
+                  name={name}
+                  isOnlyOwner={
+                    isOwner(role) && members.filter((member) => isOwner(member.role)).length === 1
+                  }
+                />
+              )}
+              {/* The only organization goes away with the account, from the settings. */}
+              {isOwner(role) && (organizations.data?.length ?? 0) > 1 && (
+                <DeleteOrganization id={organizationId} name={name} />
+              )}
+            </div>
           </>
         )}
       </Loaded>
-    </Page>
+    </>
   );
 }
 

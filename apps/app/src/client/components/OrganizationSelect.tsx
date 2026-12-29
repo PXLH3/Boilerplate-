@@ -1,14 +1,12 @@
 import { m } from "@repo/i18n/messages";
 import { Select } from "@repo/ui/input";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
+import { useOrganizations } from "../hooks/use-account.ts";
 import { authClient, callAuth } from "../lib/auth.ts";
 
 /** Lets a user who belongs to several organizations choose the active one. */
 export function OrganizationSelect({ activeId }: { activeId: string }) {
-  const organizations = useQuery({
-    queryKey: ["organizations"],
-    queryFn: () => callAuth(authClient.organization.list()),
-  });
+  const organizations = useOrganizations();
   const select = useMutation({
     mutationFn: (organizationId: string) =>
       callAuth(authClient.organization.setActive({ organizationId })),

@@ -194,6 +194,7 @@ describe("impersonation", () => {
       ["POST", "/api/billing/portal"],
       ["GET", "/api/account/export"],
       ["DELETE", "/api/account", { password }],
+      ["DELETE", "/api/organization", { organizationId: customer.organizationId, password }],
       ["POST", "/api/auth/change-email", { newEmail: "test-agent-new@example.com" }],
       [
         "POST",

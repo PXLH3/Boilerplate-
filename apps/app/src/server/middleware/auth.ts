@@ -45,6 +45,11 @@ export function isManager(role: string): boolean {
   return role.split(",").some((name) => name === "owner" || name === "admin");
 }
 
+/** Tells if a role owns its organization: only an owner can delete it. */
+export function isOwner(role: string): boolean {
+  return role.split(",").includes("owner");
+}
+
 /** Requires an owner or an admin of the organization. Runs after `requireMember`. */
 export const requireManager = createMiddleware<AppEnv>(async (c, next) => {
   if (!isManager(c.var.membership.role)) throw new ApiError(403, "auth.forbidden");

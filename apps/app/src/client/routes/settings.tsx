@@ -1,4 +1,3 @@
-import { features } from "@repo/config/features";
 import type { Locale } from "@repo/config/site";
 import { m } from "@repo/i18n/messages";
 import { setLocale } from "@repo/i18n/runtime";
@@ -12,6 +11,7 @@ import { ErrorAlert } from "../components/ErrorAlert.tsx";
 import { Field } from "../components/Field.tsx";
 import { LanguageSelect } from "../components/LanguageSelect.tsx";
 import { Loaded, Page } from "../components/Page.tsx";
+import { PasswordField } from "../components/PasswordField.tsx";
 import { accountQuery, useAccount } from "../hooks/use-account.ts";
 import { api, call } from "../lib/api.ts";
 import { authClient, callAuth } from "../lib/auth.ts";
@@ -181,15 +181,7 @@ function DeleteCard() {
       <CardTitle>{m.settings_delete_title()}</CardTitle>
       <p className="mb-4 text-sm">{m.settings_delete_body()}</p>
       <form className="space-y-4" onSubmit={(event) => remove.mutate(readForm(event)("password"))}>
-        <Field label={m.settings_password_current()}>
-          {/* An account created with Google has no password. */}
-          <Input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required={!features.googleSignIn}
-          />
-        </Field>
+        <PasswordField />
         <ErrorAlert error={remove.error} />
         <Button type="submit" variant="destructive" disabled={remove.isPending}>
           {m.settings_delete_submit()}

@@ -9,7 +9,14 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 
 ## 0.14.0 (2026-12-29)
 
+### New
+
+- Team page: a manager renames the organization, a member leaves it, and an owner deletes it with its files, its tickets and its subscription, after typing their password.
+
 ### Fixed
+
+- The name of an organization has 100 characters at most, checked by the server too.
+- The team page works again for someone who was removed from the organization on screen.
 
 - A user whose only organization was the one created at signup, and who left it or was removed from it, became its owner again at the next request. They now get a new organization.
 

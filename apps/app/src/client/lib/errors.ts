@@ -28,6 +28,8 @@ const apiMessages: Record<ErrorCode, () => string> = {
   internal: m.error_unknown,
   not_found: m.error_not_found,
   "order.disputed": m.error_order_disputed,
+  "organization.not_active": m.error_organization_not_active,
+  "organization.only_one": m.error_only_organization,
   rate_limited: m.error_rate_limited,
   "request.invalid": m.error_invalid_request,
   "ticket.closed": m.error_ticket_closed,

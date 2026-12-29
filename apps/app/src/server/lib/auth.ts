@@ -36,6 +36,17 @@ export function getUserLocale(user: object): Locale {
 }
 
 /**
+ * Checks and trims the name of an organization, when it has one: members read it, and so do the
+ * people it invites. Better Auth accepts any length.
+ */
+function cleanName(changes: { name?: string }): { name?: string } {
+  if (changes.name === undefined) return {};
+  const name = z.string().trim().min(1).max(100).safeParse(changes.name);
+  if (!name.success) throw new APIError("BAD_REQUEST", { code: "VALIDATION_ERROR" });
+  return { name: name.data };
+}
+
+/**
  * Creates a personal organization for a user who belongs to none. Does nothing for the others, so
  * requests at the same time create a single one. `organizationId` must never have been used: the
  * organization that a user left belongs to its other members, and sales outlive a deleted one.
@@ -229,9 +240,13 @@ export function createAuth({ env, db, waitUntil }: AuthContext) {
     plugins: [
       organization({
         allowUserToCreateOrganization: features.teams,
-        // Deleting one must also cancel its subscription and delete its files.
+        // `routes/organization.ts` does it, with its subscription and its files.
         disableOrganizationDeletion: true,
         requireEmailVerificationOnInvitation: true,
+        organizationHooks: {
+          beforeCreateOrganization: async ({ organization }) => ({ data: cleanName(organization) }),
+          beforeUpdateOrganization: async ({ organization }) => ({ data: cleanName(organization) }),
+        },
         sendInvitationEmail: ({ id, email, organization: { name }, inviter }) =>
           sendEmail(
             env,

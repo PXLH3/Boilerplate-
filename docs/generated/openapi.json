@@ -48,6 +48,8 @@
               "internal",
               "not_found",
               "order.disputed",
+              "organization.not_active",
+              "organization.only_one",
               "rate_limited",
               "request.invalid",
               "ticket.closed",
@@ -2031,6 +2033,65 @@
         "responses": {
           "201": {
             "description": "The withdrawal is recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Refused request, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error, with a stable error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organization": {
+      "delete": {
+        "summary": "Delete the active organization, its files and its subscription, for all its members",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "organizationId": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "organizationId",
+                  "password"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The organization is deleted",
             "content": {
               "application/json": {
                 "schema": {
