@@ -21,6 +21,7 @@ import { SettingsPage } from "./routes/settings.tsx";
 import { SignupPage } from "./routes/signup.tsx";
 import { SupportPage } from "./routes/support.tsx";
 import { TeamPage } from "./routes/team.tsx";
+import { WithdrawPage } from "./routes/withdraw.tsx";
 
 // A visitor who comes from the public site keeps the same language.
 const asked = readAskedLocale(window.location.href);
@@ -60,6 +61,7 @@ const router = createBrowserRouter([
           { index: true, Component: DashboardPage },
           ...saasPages.map(({ path, Component }) => ({ path, Component })),
           { path: "billing", Component: BillingPage },
+          { path: "withdraw", Component: WithdrawPage },
           { path: "support", Component: SupportPage },
           { path: "settings", Component: SettingsPage },
           ...(features.teams

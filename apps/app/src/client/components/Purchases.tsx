@@ -13,6 +13,7 @@ import { api, call } from "../lib/api.ts";
 import { getItemName, orderStatusNames } from "../lib/orders.ts";
 import { ErrorAlert } from "./ErrorAlert.tsx";
 import { Loaded } from "./Page.tsx";
+import { WithdrawLink } from "./WithdrawLink.tsx";
 
 /** Products paid once. A product that gives a plan is hidden once the plan is active. */
 export function Products({ plan }: { plan: string }) {
@@ -40,6 +41,7 @@ export function Products({ plan }: { plan: string }) {
           </li>
         ))}
       </ul>
+      <p className="mt-3 text-sm text-muted-foreground">{m.pricing_withdrawal()}</p>
     </Card>
   );
 }
@@ -80,6 +82,8 @@ export function Orders() {
                           {m.orders_tracking({ number: order.trackingNumber })}
                         </span>
                       )}
+                      {/* Only managers see the sales. */}
+                      <WithdrawLink canManage match={({ id }) => id === order.id} />
                     </Td>
                     <Td label={m.failed_payments_amount()}>
                       {formatMoney(order.amount, order.currency, locale)}

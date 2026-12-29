@@ -20,7 +20,7 @@ const key = ["admin", "orders"];
 const isRefundable = ({ status, disputeStatus }: Order) =>
   status !== "refunded" && disputeStatus !== "open" && disputeStatus !== "lost";
 
-/** All sales, with refunds, disputes and shipping. */
+/** All sales, with refunds, disputes and shipping. The refunds due to a withdrawal come first. */
 export function OrdersPage() {
   const queryClient = useQueryClient();
   const orders = useQuery({ queryKey: key, queryFn: () => call(api.admin.orders.$get()) });
@@ -103,6 +103,11 @@ export function OrdersPage() {
                       <span className="block">
                         <Badge>{orderStatusNames[order.status]()}</Badge>
                       </span>
+                      {order.refundBy && (
+                        <span className="block font-medium text-destructive">
+                          {m.orders_refund_due({ date: formatDate(order.refundBy, locale) })}
+                        </span>
+                      )}
                       {order.disputeStatus && (
                         <span className="block">
                           <Badge>{disputeStatusNames[order.disputeStatus]()}</Badge>

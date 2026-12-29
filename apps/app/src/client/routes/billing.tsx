@@ -20,6 +20,7 @@ import { CancelSubscription } from "../components/CancelSubscription.tsx";
 import { ErrorAlert } from "../components/ErrorAlert.tsx";
 import { Loaded, Page } from "../components/Page.tsx";
 import { Orders, Products } from "../components/Purchases.tsx";
+import { WithdrawLink } from "../components/WithdrawLink.tsx";
 import { isManager, useAccount } from "../hooks/use-account.ts";
 import { api, call } from "../lib/api.ts";
 import { intervalNames } from "../lib/plans.ts";
@@ -83,6 +84,14 @@ export function BillingPage() {
                   )}
                 </div>
               )}
+              {subscription && (
+                <div className="mt-4">
+                  <WithdrawLink
+                    canManage={canManage}
+                    match={({ item }) => item === subscription.planId}
+                  />
+                </div>
+              )}
             </Card>
             {!canManage && (
               <p className="text-sm text-muted-foreground">{m.billing_managers_only()}</p>
@@ -111,6 +120,7 @@ export function BillingPage() {
                       </Button>
                     ))}
                   </div>
+                  <p className="mt-3 text-sm text-muted-foreground">{m.pricing_withdrawal()}</p>
                 </Card>
               ))}
             {canManage && <Products plan={plan} />}
