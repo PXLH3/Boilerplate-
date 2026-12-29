@@ -40,7 +40,7 @@ docs/             Architecture and generated API contract
 scripts/          Setup of a new SaaS
 ```
 
-[`docs/architecture.md`](./docs/architecture.md) explains how the parts work together, and [`docs/update-a-saas.md`](./docs/update-a-saas.md) how a SaaS receives a new version.
+[`docs/architecture.md`](./docs/architecture.md) explains how the parts work together, and [`docs/update-a-saas.md`](./docs/update-a-saas.md) how a SaaS receives a new version. [`docs/restore.md`](./docs/restore.md) tells what to do after an accident.
 
 ## Run it in local
 

@@ -33,7 +33,7 @@ async function hasBucket(run: RunCf, name: string): Promise<boolean> {
 }
 
 /**
- * Creates the D1 database and the R2 bucket of an environment if they do not exist, then applies
+ * Creates the D1 database and the R2 buckets of an environment if they do not exist, then applies
  * the pending migrations. Running it again changes nothing. The names match `cloudflare.config.ts`.
  */
 export async function provision(run: RunCf, environment: RemoteEnvironment): Promise<void> {
@@ -46,8 +46,10 @@ export async function provision(run: RunCf, environment: RemoteEnvironment): Pro
     console.log(`Created the database ${databaseName}.`);
   }
 
-  const bucketName = `${site.slug}-files-${environment}`;
-  if (!(await hasBucket(run, bucketName))) {
+  // The files of the customers, and their copies.
+  for (const kind of ["files", "backup"]) {
+    const bucketName = `${site.slug}-${kind}-${environment}`;
+    if (await hasBucket(run, bucketName)) continue;
     await run([
       "r2",
       "buckets",

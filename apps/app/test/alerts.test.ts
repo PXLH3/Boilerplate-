@@ -1,11 +1,11 @@
 import { createExecutionContext, createScheduledController } from "cloudflare:test";
 import { env } from "cloudflare:workers";
+import { schedules } from "@repo/config/schedules";
 import { alert, errorLog, stripeEvent } from "@repo/db/schema";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { handleScheduled } from "../src/server/cron.ts";
 import { sendAlerts } from "../src/server/lib/alerts.ts";
 import { ReportedWorkflow } from "../src/server/lib/workflow.ts";
-import { schedules } from "../src/server/schedules.ts";
 import { createUser, db, readEmails } from "./helpers.ts";
 
 const minuteMs = 60 * 1000;
@@ -64,7 +64,7 @@ it("writes to every admin in the language of their account", async () => {
   await fail(0);
   await sendAlerts({ ...env, ADMIN_EMAILS: `${email.toUpperCase()}, ${other}` }, db, after(1));
   expect((await readEmails(email)).at(-1)?.subject).toContain("problème");
-  expect((await readEmails(other)).at(-1)?.subject).toContain("problem(s)");
+  expect((await readEmails(other)).at(-1)?.subject).toContain("problems to look at");
 });
 
 it("tries again when the email did not leave, and does nothing without an admin", async () => {

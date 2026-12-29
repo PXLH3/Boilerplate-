@@ -1,9 +1,9 @@
 import { jurisdiction } from "@repo/config/commerce";
+import { schedules } from "@repo/config/schedules";
 import { getEnvironment, getUrls, site } from "@repo/config/site";
 import { bindings, defineConfig, triggers } from "cf/config";
 import { saasBindings } from "./src/saas/bindings.ts";
 import * as entrypoint from "./src/server/index.ts" with { type: "cf-worker" };
-import { schedules } from "./src/server/schedules.ts";
 import { declareWorkflows } from "./workflows.config.ts";
 
 /** Also used by the `db:migrate:local` script of `package.json`. */
@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
       workersDev: false,
       // Without this, a preview URL would reach the admin panel without Cloudflare Access.
       previewUrls: false,
+      // The backup and the restoration read and write each file: enough for 60,000 of them at once.
+      limits: { subrequests: 200_000 },
       triggers: Object.values(schedules).map((schedule) => triggers.scheduled({ schedule })),
       exports: declareWorkflows(environment),
       observability: { enabled: true, issues: { enabled: true } },
@@ -40,6 +42,11 @@ export default defineConfig(({ mode }) => {
         }),
         FILES: bindings.r2({
           name: `${site.slug}-files-${environment}`,
+          ...(!isLocal && { jurisdiction }),
+        }),
+        // Copies of `FILES` made each night, in the same region.
+        BACKUPS: bindings.r2({
+          name: `${site.slug}-backup-${environment}`,
           ...(!isLocal && { jurisdiction }),
         }),
         // Workers AI, called by `src/server/lib/ai.ts`. Free as long as nothing calls it. It has no

@@ -71,6 +71,8 @@ The browser uploads to the API, which checks the size and the quota, writes the 
 
 With `features.imageCheck`, the upload also asks Workers AI about each image, and refuses it without a clear answer. A SaaS that receives images through its own route calls `isImageAllowed` of `lib/ai.ts` itself, and asks its own questions with `askAboutImages`. Workers AI has no local version: in local, every image is accepted.
 
+Each night, the Workflow `BackupFiles` copies the new files to a second bucket, `BACKUPS`. It compares the two lists of keys, so nothing about it is stored elsewhere. The copy of an erased file moves to `deleted/<day>/`, and disappears 30 days after the deletion at most, as the privacy policy says. `RestoreFiles` puts the lost files back: see [Restore the data](./restore.md).
+
 ## Long jobs
 
 Cloudflare cancels `waitUntil` 30 seconds after the answer. A longer job is a Workflow: each step is saved, tried again on failure, and can wait for hours. The classes and their settings are in `src/saas`. They extend `ReportedWorkflow`, so that a failure reaches the admins. `workflows.config.ts` declares them with the region of the database, and erases finished instances after 3 days. A Workflow with `schedules` is also the way to add a regular job to a SaaS.

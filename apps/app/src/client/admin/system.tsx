@@ -1,4 +1,4 @@
-import { formatBytes, formatDateTime } from "@repo/i18n/format";
+import { formatBytes, formatDate, formatDateTime } from "@repo/i18n/format";
 import { m } from "@repo/i18n/messages";
 import { getLocale } from "@repo/i18n/runtime";
 import { Card, CardTitle } from "@repo/ui/card";
@@ -30,6 +30,12 @@ export function SystemPage() {
                 { label: m.system_emails(), value: data.emails24h.toLocaleString(locale) },
                 { label: m.system_errors(), value: data.errors24h.toLocaleString(locale) },
                 { label: m.system_webhooks(), value: data.failedWebhooks.toLocaleString(locale) },
+                {
+                  label: m.system_backup(),
+                  value: data.backup
+                    ? `${formatDate(data.backup.finishedAt, locale)} · ${formatBytes(data.backup.bytes, locale)}`
+                    : m.system_no_backup(),
+                },
               ].map(({ label, value }) => (
                 <div key={label} className="rounded-lg border p-4">
                   <dt className="text-sm text-muted-foreground">{label}</dt>

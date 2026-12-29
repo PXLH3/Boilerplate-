@@ -667,6 +667,29 @@
           "failedWebhooks": {
             "type": "number"
           },
+          "backup": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "finishedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "files": {
+                "type": "number"
+              },
+              "bytes": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "finishedAt",
+              "files",
+              "bytes"
+            ]
+          },
           "errors": {
             "type": "array",
             "items": {
@@ -707,6 +730,7 @@
           "emails24h",
           "errors24h",
           "failedWebhooks",
+          "backup",
           "errors"
         ]
       },

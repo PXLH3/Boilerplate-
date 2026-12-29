@@ -475,7 +475,11 @@
   "terms_withdrawal_refund": "The access given by the purchase ends at once. We refund everything that you paid for it within 14 days, with the same payment method and at no cost.",
   "terms_withdrawal_parcel": "For a physical product, send it back within 14 days of your request, at your own expense. We can wait until we receive it, or a proof that you sent it, before we refund you.",
   "terms_withdrawal_form": "Withdrawal form. To {name}, {email}: I hereby give notice that I withdraw from my contract for the following service or product: … Ordered or received on: … My name: … My address: … Date: … Signature, only for a form on paper: …",
-  "email_alert_subject": "{name}: {count} problem(s) to look at",
+  "email_alert_subject": "{name}: problems to look at ({count})",
   "email_alert_body": "This went wrong since the last alert. The next one comes in an hour at the earliest.",
-  "email_alert_action": "Open the system page"
+  "email_alert_action": "Open the system page",
+  "system_backup": "Last backup",
+  "system_no_backup": "None yet",
+  "privacy_backup_title": "Backups",
+  "privacy_backup_body": "We keep a copy of the files and of the database, to repair an accident. What you delete disappears from it after 30 days at most, and is not used meanwhile."
 }

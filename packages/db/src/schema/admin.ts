@@ -130,6 +130,17 @@ export const alert = sqliteTable("alert", { id: id(), createdAt: createdAt() }, 
   index("alert_created_at_idx").on(table.createdAt),
 ]);
 
+/** Backup of the files that reached its end, one row per day. */
+export const backupRun = sqliteTable("backup_run", {
+  /** Day it started, as `YYYY-MM-DD`. */
+  day: text("day").primaryKey(),
+  /** Files saved in total and their size, then the ones copied this time. */
+  files: integer("files").notNull(),
+  bytes: integer("bytes").notNull(),
+  copied: integer("copied").notNull(),
+  finishedAt: timestamp("finished_at").notNull(),
+});
+
 /** Texts of one version of the home page. */
 export interface VariantTexts {
   title: string;

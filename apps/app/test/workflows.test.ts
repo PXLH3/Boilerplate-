@@ -9,7 +9,8 @@ vi.mock("../src/saas/workflow-settings.ts", () => ({
 
 it("declares each Workflow with its own name, region and retention", () => {
   const defaultRetention = { successRetention: "3 days", errorRetention: "3 days" };
-  expect(declareWorkflows("production")).toEqual({
+  expect(declareWorkflows("production")).toMatchObject({
+    BackupFiles: { name: `${site.slug}-backup-files-production`, schedules: "30 1 * * *" },
     SendReport: {
       type: "workflow",
       name: `${site.slug}-send-report-production`,

@@ -475,7 +475,11 @@
   "terms_withdrawal_refund": "L’accès lié à l’achat s’arrête tout de suite. Nous remboursons tout ce que vous avez payé pour lui sous 14 jours, avec le même moyen de paiement et sans frais.",
   "terms_withdrawal_parcel": "Pour un produit physique, renvoyez-le sous 14 jours après votre demande, à vos frais. Nous pouvons attendre sa réception, ou la preuve de son envoi, avant de vous rembourser.",
   "terms_withdrawal_form": "Formulaire de rétractation. À l’attention de {name}, {email} : je vous notifie par la présente ma rétractation du contrat portant sur le service ou le produit suivant : … Commandé ou reçu le : … Mon nom : … Mon adresse : … Date : … Signature, uniquement pour un formulaire sur papier : …",
-  "email_alert_subject": "{name} : {count} problème(s) à regarder",
+  "email_alert_subject": "{name} : problèmes à regarder ({count})",
   "email_alert_body": "Voici ce qui a échoué depuis la dernière alerte. La prochaine arrive au plus tôt dans une heure.",
-  "email_alert_action": "Ouvrir la page système"
+  "email_alert_action": "Ouvrir la page système",
+  "system_backup": "Dernière sauvegarde",
+  "system_no_backup": "Aucune pour le moment",
+  "privacy_backup_title": "Sauvegardes",
+  "privacy_backup_body": "Nous gardons une copie des fichiers et de la base de données, pour réparer un accident. Ce que vous supprimez en disparaît au bout de 30 jours au plus, et ne sert à rien d’autre entre-temps."
 }

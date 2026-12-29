@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { provision, type RunCf } from "./provision.ts";
 
 const database = `${site.slug}-staging`;
-const bucket = `${site.slug}-files-staging`;
+const buckets = [`${site.slug}-files-staging`, `${site.slug}-backup-staging`];
 
 /** Fake Cloudflare account: answers like the `cf` CLI and records what was created. */
 function createAccount(databases: string[], buckets: string[]) {
@@ -31,10 +31,13 @@ beforeEach(() => {
 
 it("creates what is missing, then migrates the new database by its ID", async () => {
   // Similar names must not be mistaken for the real ones.
-  const account = createAccount([`${database}-old`], [`${bucket}-old`]);
+  const account = createAccount(
+    [`${database}-old`],
+    buckets.map((name) => `${name}-old`),
+  );
   await provision(account.run, "staging");
   expect(account.databases).toContain(database);
-  expect(account.buckets).toContain(bucket);
+  expect(account.buckets).toEqual(expect.arrayContaining(buckets));
   const apply = `d1 migrations apply id-of-${database} --dir ../../packages/db`;
   expect(account.commands.slice(-2)).toEqual([
     `${apply}/migrations`,
@@ -42,18 +45,19 @@ it("creates what is missing, then migrates the new database by its ID", async ()
   ]);
 });
 
-it("creates the database and the bucket in the European jurisdiction", async () => {
+it("creates the database and the buckets in the European jurisdiction", async () => {
   const account = createAccount([], []);
   await provision(account.run, "staging");
   const created = account.commands.filter((command) => command.includes("create"));
   expect(created).toEqual([
     expect.stringContaining("--jurisdiction eu"),
     expect.stringContaining("--cf-r2-jurisdiction eu"),
+    expect.stringContaining("--cf-r2-jurisdiction eu"),
   ]);
 });
 
 it("creates nothing the second time", async () => {
-  const account = createAccount([database], [bucket]);
+  const account = createAccount([database], [...buckets]);
   await provision(account.run, "staging");
   expect(account.commands.filter((command) => command.includes("create"))).toEqual([]);
 });

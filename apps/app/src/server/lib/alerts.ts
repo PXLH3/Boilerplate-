@@ -1,6 +1,6 @@
 import { getEnvironment, getUrls } from "@repo/config/site";
 import type { Database } from "@repo/db";
-import { alert, errorLog, stripeEvent, user } from "@repo/db/schema";
+import { alert, backupRun, errorLog, stripeEvent, user } from "@repo/db/schema";
 import { and, count, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { alertEmail, type Problem } from "../emails/alert.ts";
 import { getAdminEmails } from "./admin.ts";
@@ -8,6 +8,9 @@ import { getUserLocale } from "./auth.ts";
 import { sendEmail } from "./email.ts";
 
 const hourMs = 60 * 60 * 1000;
+
+/** A night can fail: the admins hear about the backup when a second one is missing too. */
+const backupDelayMs = 50 * hourMs;
 
 /** Where an error happened: the method and the pattern of a route, or the kind and name of a job. */
 interface ErrorSource {
@@ -33,9 +36,12 @@ export async function reportError(
   }
 }
 
-/** Counts the errors and the badly processed payments of a period, the most frequent first. */
+/**
+ * Counts the errors and the badly processed payments of a period, the most frequent first. Adds
+ * the backup when it became late during that period, so that it is told once.
+ */
 async function findProblems(db: Database, after: Date, until: Date): Promise<Problem[]> {
-  const [errors, payments] = await db.batch([
+  const [errors, payments, [backup]] = await db.batch([
     db
       .select({
         method: errorLog.method,
@@ -59,8 +65,13 @@ async function findProblems(db: Database, after: Date, until: Date): Promise<Pro
       )
       .groupBy(stripeEvent.type)
       .orderBy(desc(count())),
+    db.select().from(backupRun).orderBy(desc(backupRun.finishedAt)).limit(1),
   ]);
+  const lateAt = backup && new Date(backup.finishedAt.getTime() + backupDelayMs);
   return [
+    ...(backup && lateAt && lateAt > after && lateAt <= until
+      ? [{ what: `WORKFLOW backup-files: last success on ${backup.day}`, times: 1 }]
+      : []),
     ...payments.map(({ type, times }) => ({ what: `Stripe ${type}`, times })),
     ...errors.map(({ method, route, name, times }) => ({
       what: `${method} ${route}: ${name}`,

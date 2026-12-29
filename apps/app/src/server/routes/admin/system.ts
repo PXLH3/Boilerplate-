@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  backupRun,
   emailLog,
   emailStatuses,
   errorLog,
@@ -27,6 +28,8 @@ const systemSchema = z
     emails24h: z.number(),
     errors24h: z.number(),
     failedWebhooks: z.number(),
+    /** Last backup of the files that reached its end, `null` before the first one. */
+    backup: z.object({ finishedAt: dateSchema, files: z.number(), bytes: z.number() }).nullable(),
     errors: z.array(
       z.object({
         id: z.string(),
@@ -54,7 +57,7 @@ export const adminSystemRoutes = createRouter()
       const start = Date.now();
       await db.run(sql`select 1`);
       const databaseMs = Date.now() - start;
-      const [[users], [stored], [emails], [errors], [webhooks], latest] = await db.batch([
+      const [[users], [stored], [emails], [errors], [webhooks], latest, [backup]] = await db.batch([
         db.select({ value: count() }).from(user),
         db
           .select({ value: count(), bytes: sql<number>`coalesce(sum(${file.size}), 0)` })
@@ -63,6 +66,7 @@ export const adminSystemRoutes = createRouter()
         db.select({ value: count() }).from(errorLog).where(gt(errorLog.createdAt, since)),
         db.select({ value: count() }).from(stripeEvent).where(eq(stripeEvent.status, "failed")),
         db.select().from(errorLog).orderBy(desc(errorLog.createdAt)).limit(listSize),
+        db.select().from(backupRun).orderBy(desc(backupRun.finishedAt)).limit(1),
       ]);
       return c.json(
         {
@@ -73,6 +77,13 @@ export const adminSystemRoutes = createRouter()
           emails24h: emails?.value ?? 0,
           errors24h: errors?.value ?? 0,
           failedWebhooks: webhooks?.value ?? 0,
+          backup: backup
+            ? {
+                finishedAt: backup.finishedAt.toISOString(),
+                files: backup.files,
+                bytes: backup.bytes,
+              }
+            : null,
           errors: latest.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() })),
         },
         200,
