@@ -3,6 +3,7 @@ import { createDatabase, type Database } from "@repo/db";
 import { alert, backupRun, emailLog, errorLog, newsletterSubscriber } from "@repo/db/schema";
 import { and, isNull, lt } from "drizzle-orm";
 import { reportError, sendAlerts } from "./lib/alerts.ts";
+import { purgeFreeClaims } from "./lib/free-use.ts";
 import { saveDailyKpis } from "./lib/metrics.ts";
 import { followWithdrawals } from "./lib/withdrawals.ts";
 
@@ -41,7 +42,7 @@ async function runJob(db: Database, name: string, job: () => Promise<void>): Pro
 
 /**
  * Runs the job of a schedule. Each day: saves the KPIs of the day before, purges the old logs and
- * follows the withdrawals. Every ten minutes: sends the alerts.
+ * the old claims of the free plan, and follows the withdrawals. Every ten minutes: sends the alerts.
  */
 export async function handleScheduled(controller: ScheduledController, env: Env): Promise<void> {
   const db = createDatabase(env.DB);
@@ -52,5 +53,6 @@ export async function handleScheduled(controller: ScheduledController, env: Env)
   }
   await runJob(db, "saveDailyKpis", () => saveDailyKpis(db, now));
   await runJob(db, "purgeLogs", () => purgeLogs(db, now));
+  await runJob(db, "purgeFreeClaims", () => purgeFreeClaims(db, now));
   await runJob(db, "followWithdrawals", () => followWithdrawals(env, db, now));
 }

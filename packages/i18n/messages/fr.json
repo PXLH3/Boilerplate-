@@ -508,5 +508,14 @@
   "team_full_remove": "Pour inviter quelqu’un, retirez d’abord un membre ou annulez une invitation.",
   "team_see_plans": "Voir les offres",
   "error_no_place_left": "Toutes les places de votre offre sont prises.",
-  "error_organization_full": "Cette organisation n’a plus de place dans son offre. Prévenez la personne qui vous a invité."
+  "error_organization_full": "Cette organisation n’a plus de place dans son offre. Prévenez la personne qui vous a invité.",
+  "error_free_already_used": "L’offre gratuite est limitée à une par personne, et elle a déjà servi avec cette adresse, ce navigateur ou cette connexion. Utilisez votre première organisation ou choisissez une offre. Si c’est une erreur, écrivez à l’assistance.",
+  "error_free_sold_out": "Toutes les places gratuites de ce mois sont prises. Revenez le mois prochain ou choisissez une offre.",
+  "error_free_temporary_email": "L’offre gratuite demande une adresse email permanente. Changez la vôtre dans les paramètres ou choisissez une offre.",
+  "pricing_one_free": "Une offre gratuite par personne.",
+  "pricing_one_free_places": "Une offre gratuite par personne. Places limitées chaque mois.",
+  "privacy_free_use": "Pour accorder l’offre gratuite une seule fois par personne, nous gardons une empreinte chiffrée de votre compte et de votre adresse email, et pendant 30 jours celle de votre adresse IP. Un cookie, qui ne sert à rien d’autre, reconnaît aussi votre navigateur pendant un an. Quand vous supprimez votre compte, ces empreintes disparaissent environ un mois plus tard.",
+  "terms_free_title": "Offre gratuite",
+  "terms_free_body": "L’offre gratuite et les essais sont réservés à une organisation par personne, avec une adresse email permanente. Ouvrir plusieurs comptes pour en profiter plusieurs fois est interdit : nous pouvons les refuser aux comptes en trop.",
+  "terms_free_places": "Le nombre de places gratuites est limité chaque mois. Si vous avez utilisé l’offre gratuite ce mois-ci, vous la gardez jusqu’à la fin du mois. Cette limite ne touche jamais une offre payante."
 }

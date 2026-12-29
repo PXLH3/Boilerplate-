@@ -7,6 +7,7 @@ import { readAskedLocale } from "../src/client/lib/locale.ts";
 import { createRandomId } from "../src/client/lib/random.ts";
 import { getSafeRedirect } from "../src/client/lib/redirect.ts";
 import { renderEmail, sendEmail } from "../src/server/lib/email.ts";
+import { getNetwork, isTemporaryEmail, normalizeEmail } from "../src/server/lib/free-use.ts";
 import { paidPlan } from "./helpers.ts";
 
 /** Makes the spaces of `Intl` comparable: it uses several kinds of them. */
@@ -23,6 +24,42 @@ describe("getSafeRedirect", () => {
     ["javascript:alert(1)", "/"],
   ])("turns %s into %s", (target, expected) => {
     expect(getSafeRedirect(target, origin)).toBe(expected);
+  });
+});
+
+describe("normalizeEmail", () => {
+  it.each([
+    ["Jane.Doe+trial@Gmail.com", "janedoe@gmail.com"],
+    ["janedoe@googlemail.com", "janedoe@gmail.com"],
+    ["jane.doe+2@example.com", "jane.doe@example.com"],
+    ["+jane@example.com", "+jane@example.com"],
+  ])("turns %s into %s", (email, expected) => {
+    expect(normalizeEmail(email)).toBe(expected);
+  });
+});
+
+describe("isTemporaryEmail", () => {
+  it.each([
+    ["a@yopmail.com", true],
+    ["a@inbox.YOPMAIL.com", true],
+    ["a@gmail.com", false],
+    ["a@orange.fr", false],
+    // Services that hide an address but keep it: their users are real customers.
+    ["a@privaterelay.appleid.com", false],
+    ["a@duck.com", false],
+  ])("answers about %s: %s", (email, expected) => {
+    expect(isTemporaryEmail(email)).toBe(expected);
+  });
+});
+
+describe("getNetwork", () => {
+  it.each([
+    ["203.0.113.7", "203.0.113.7"],
+    ["2001:0db8:0001:0002:aaaa:bbbb:cccc:dddd", "2001:db8:1:2"],
+    ["2001:db8:1:2::1", "2001:db8:1:2"],
+    ["2001:DB8::1", "2001:db8:0:0"],
+  ])("groups %s as %s", (ip, expected) => {
+    expect(getNetwork(ip)).toBe(expected);
   });
 });
 

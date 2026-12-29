@@ -71,6 +71,33 @@ export const freeAccess = sqliteTable(
   (table) => [index("free_access_organization_id_idx").on(table.organizationId)],
 );
 
+/**
+ * Organization that uses the free plan or a trial: one per person. The keys are keyed hashes of its
+ * owner, which only `server/lib/free-use.ts` compares. No foreign key: the row outlives a deleted
+ * organization for 30 days, so that a new account gives nothing more.
+ */
+export const freeClaim = sqliteTable(
+  "free_claim",
+  {
+    organizationId: text("organization_id").primaryKey(),
+    userKey: text("user_key").notNull(),
+    emailKey: text("email_key").notNull(),
+    /** Forgotten after 30 days. */
+    networkKey: text("network_key"),
+    /** Last month of free use, as `YYYY-MM`. */
+    month: text("month").notNull(),
+    createdAt: createdAt(),
+    /** When the daily job saw that the organization is deleted. */
+    releasedAt: timestamp("released_at"),
+  },
+  (table) => [
+    index("free_claim_user_key_idx").on(table.userKey),
+    index("free_claim_email_key_idx").on(table.emailKey),
+    index("free_claim_network_key_idx").on(table.networkKey),
+    index("free_claim_month_idx").on(table.month),
+  ],
+);
+
 /** Invoice that Stripe failed to collect. `resolvedAt` is set once it is paid or voided. */
 export const failedPayment = sqliteTable(
   "failed_payment",

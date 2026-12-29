@@ -8,6 +8,7 @@ export const commerce: {
   seller: "self" | "stripe";
   automaticTax: boolean;
   trialDays: number;
+  freeOrganizationsPerMonth: number | null;
   shippingCountries: readonly ShippingCountry[];
   shippingPrice: number;
 } = {
@@ -28,6 +29,12 @@ export const commerce: {
   automaticTax: false,
   /** Free days of the first subscription of an organization. `0` for no trial. */
   trialDays: 0,
+  /**
+   * Organizations that can use the free plan or a trial in one calendar month, in UTC: the most
+   * that they can cost. One that started keeps its place until the end of the month. `null` for no
+   * limit. Needs `features.limitFreeUse`.
+   */
+  freeOrganizationsPerMonth: null,
   /** Countries that physical products are shipped to, as ISO 3166-1 codes. */
   shippingCountries: ["FR", "BE", "CH", "LU", "DE", "ES", "IT", "NL", "PT", "GB", "US", "CA"],
   /** Fixed shipping price, in cents, tax included. */

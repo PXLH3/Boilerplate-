@@ -127,6 +127,8 @@ export async function readCode(to: string): Promise<string> {
 
 interface UserOptions {
   locale?: string;
+  /** Must start with `test-agent-` and end with `@example.com`. Random by default. */
+  email?: string;
   /** `true` also gives the code of the second factor, so that the panel is open. */
   admin?: boolean | "without-code";
 }
@@ -134,7 +136,7 @@ interface UserOptions {
 /** Creates an account through the API, confirms its email and signs in. */
 export async function createUser(options: UserOptions = {}): Promise<TestUser> {
   const browser = new Browser();
-  const email = `test-agent-${crypto.randomUUID()}@example.com`;
+  const email = options.email ?? `test-agent-${crypto.randomUUID()}@example.com`;
   if (options.admin) adminEmails.add(email);
   await browser.ok("POST", "/api/auth/sign-up/email", {
     name: "Test",

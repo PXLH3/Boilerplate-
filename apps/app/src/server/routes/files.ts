@@ -6,6 +6,7 @@ import { and, desc, eq, sum } from "drizzle-orm";
 import { getActivePlan } from "../lib/access.ts";
 import { isImageAllowed } from "../lib/ai.ts";
 import { ApiError } from "../lib/errors.ts";
+import { requireFreeUse } from "../lib/free-use.ts";
 import { detectImageType } from "../lib/images.ts";
 import { recordActivation } from "../lib/metrics.ts";
 import { createRouter, dateSchema, errorResponses, json, okSchema } from "../lib/router.ts";
@@ -120,6 +121,7 @@ export const fileRoutes = createRouter()
       if ((usage?.total ?? 0) + upload.size > getPlan(plan).limits.storageBytes) {
         throw new ApiError(403, "file.quota_exceeded");
       }
+      await requireFreeUse(c, plan);
       if (features.imageCheck) await requireAllowedImage(c.env, upload);
 
       const id = crypto.randomUUID();

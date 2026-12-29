@@ -7,6 +7,14 @@ What each version of the boilerplate brings to a SaaS. A version always has the 
 - **New**: a new module is off until `features.ts` turns it on.
 - **Fixed**
 
+## 0.15.0 (2026-12-29)
+
+### New
+
+- `features.limitFreeUse`: the free plan and the trial go to one organization per person. A second account is recognized by its mailbox, its browser or its network, and a throwaway email address is refused. It can still sign up and pay. The pricing page, the terms and the privacy policy then say so. A cookie is set: have a lawyer confirm that it needs no consent in your case.
+- `freeOrganizationsPerMonth` in `commerce.ts`: the most organizations that can use the free plan in a month, to cap what it costs. The admins get an alert when the last place is taken.
+- A SaaS whose free plan costs money calls `requireFreeUse` before spending: see [One free plan per person](./docs/architecture.md#free-plan-once-per-person).
+
 ## 0.14.1 (2026-12-29)
 
 ### Fixed

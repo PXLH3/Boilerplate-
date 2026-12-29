@@ -11,6 +11,10 @@ interface Props {
 
 const { locale } = Astro.props;
 const text = [{}, { locale }] as const;
+const data = [
+  m.privacy_data_body(...text),
+  ...(features.limitFreeUse ? [m.privacy_free_use(...text)] : []),
+].join(" ");
 const providers = [
   m.privacy_providers_body(...text),
   m.privacy_password_check(...text),
@@ -24,7 +28,7 @@ const providers = [
   locale={locale}
   path="/legal/privacy"
   sections={[
-    { title: m.privacy_data_title(...text), body: m.privacy_data_body(...text) },
+    { title: m.privacy_data_title(...text), body: data },
     { title: m.privacy_backup_title(...text), body: m.privacy_backup_body(...text) },
     { title: m.privacy_providers_title(...text), body: providers },
     {

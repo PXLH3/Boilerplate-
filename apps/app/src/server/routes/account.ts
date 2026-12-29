@@ -7,6 +7,7 @@ import {
   emailLog,
   file,
   freeAccess,
+  freeClaim,
   invitation,
   member,
   newsletterSubscriber,
@@ -125,6 +126,7 @@ export const accountRoutes = createRouter()
         orders,
         newsletter,
         withdrawals,
+        freeClaims,
       ] = await db.batch([
         db
           .select({
@@ -181,6 +183,11 @@ export const accountRoutes = createRouter()
           .from(newsletterSubscriber)
           .where(eq(newsletterSubscriber.email, c.var.user.email.toLowerCase())),
         db.select().from(withdrawal).where(inArray(withdrawal.organizationId, ownedIds)),
+        // Its keys are secrets: they only serve to recognize a second account.
+        db
+          .select({ month: freeClaim.month, createdAt: freeClaim.createdAt })
+          .from(freeClaim)
+          .where(inArray(freeClaim.organizationId, ownedIds)),
       ]);
       const saasData = await exportSaasData(db, userId, ownedIds);
       c.header("content-disposition", 'attachment; filename="account-export.json"');
@@ -200,6 +207,7 @@ export const accountRoutes = createRouter()
           orders,
           newsletter,
           withdrawals,
+          freeClaims,
           ...saasData,
         },
         200,

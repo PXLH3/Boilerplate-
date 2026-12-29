@@ -14,4 +14,9 @@ export const features = {
   googleSignIn: false,
   /** Asks Workers AI to check each uploaded image, and refuses the forbidden ones. */
   imageCheck: false,
+  /**
+   * Gives the free plan and the trial to one organization per person, and limits their number with
+   * `freeOrganizationsPerMonth` of `commerce.ts`. Sets a cookie.
+   */
+  limitFreeUse: false,
 };

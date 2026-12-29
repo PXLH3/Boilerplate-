@@ -18,6 +18,11 @@ interface Props {
 const { locale } = Astro.props;
 const text = [{}, { locale }] as const;
 const format = (cents: number) => formatMoney(cents, site.currency, locale);
+const freeNote =
+  features.limitFreeUse &&
+  (commerce.freeOrganizationsPerMonth === null
+    ? m.pricing_one_free(...text)
+    : m.pricing_one_free_places(...text));
 // Read by any text, because a SaaS that only sells subscriptions has no product at all.
 const names: Partial<Record<string, typeof m.product_lifetime>> = productNames;
 const soldOnce: readonly { id: string; price: number; physical?: boolean }[] =
@@ -52,7 +57,7 @@ const soldOnce: readonly { id: string; price: number; physical?: boolean }[] =
               )}
           </p>
           <p class="mt-1 min-h-10 text-sm lg:min-h-5 text-muted-foreground">
-            {prices && m.pricing_withdrawal(...text)}
+            {prices ? m.pricing_withdrawal(...text) : freeNote}
           </p>
           <ul class="mt-6 mb-8 list-disc space-y-1 pl-5">
             <li>{m.plan_storage({ size: formatBytes(limits.storageBytes, locale) }, { locale })}</li>

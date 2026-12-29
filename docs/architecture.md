@@ -5,7 +5,7 @@ How the parts work together. The rules to follow are in [`CLAUDE.md`](../CLAUDE.
 ## Two Workers
 
 - **`apps/web`** serves the public site. Every page is static HTML built by Astro, without a database.
-- **`apps/app`** serves the dashboard as static files, and runs the Hono API for `/api/*`. `cron.ts` runs its regular jobs: just after midnight UTC, it saves the KPIs of the day before, erases old logs and follows the withdrawals.
+- **`apps/app`** serves the dashboard as static files, and runs the Hono API for `/api/*`. `cron.ts` runs its regular jobs: just after midnight UTC, it saves the KPIs of the day before, erases old logs and old claims of the free plan, and follows the withdrawals.
 
 Both read `packages/config`, which gives the names and addresses of each environment. `cf build --mode <environment>` selects `staging` or `production`. Any other mode is `local`.
 
@@ -63,6 +63,17 @@ Checkout or portal → Stripe → webhook → D1 → access.ts
 - `access.ts` decides the active plan from the subscription and the offered accesses. Nothing else does.
 - Prices are found by lookup key, so no price ID is stored in the code.
 - `seller` in `commerce.ts` decides who sells: the publisher, or Stripe with Managed Payments. Physical products always stay with the publisher. See [`french-invoices.md`](./french-invoices.md).
+
+## Free plan, once per person
+
+With `features.limitFreeUse`, one person gets the free plan and the trial for a single organization. `lib/free-use.ts` compares four things: the account, the mailbox behind the email address, the browser, through a cookie, and the network, which can start three organizations in 30 days. `free_claim` only holds keyed hashes of them. An address of a throwaway service is refused too.
+
+- Nothing is asked at signup. A refused organization still works, can join a team and can buy a plan. The check happens when something free is about to be given: a file, a trial, or what costs money in the SaaS.
+- A SaaS route calls `requireFreeUse(c, plan)` before it spends anything, and `findFreeRefusal(c)` to warn beforehand.
+- `freeOrganizationsPerMonth` of `commerce.ts` is the real protection of the budget, because someone patient can always pass for two people. It caps what the free plan can cost in a month. The admins get an alert when the last place is taken.
+- An admin repairs a mistake by offering an access to the organization.
+
+The list of throwaway services, `lib/temporary-email-domains.json`, is a copy of [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains) (CC0). Copy it again from time to time.
 
 ## Leaving a purchase
 

@@ -17,6 +17,10 @@ const payment = [
   m.terms_payment_body(...text),
   ...(commerce.seller === "stripe" ? [m.terms_payment_stripe(...text)] : []),
 ];
+const freeUse = [
+  m.terms_free_body(...text),
+  ...(commerce.freeOrganizationsPerMonth === null ? [] : [m.terms_free_places(...text)]),
+];
 const withdrawal = [
   m.terms_withdrawal_body(...text),
   m.terms_withdrawal_how(seller, { locale }),
@@ -33,6 +37,9 @@ const withdrawal = [
   path="/legal/terms"
   sections={[
     { title: m.terms_service_title(...text), body: m.terms_service_body(...text) },
+    ...(features.limitFreeUse
+      ? [{ title: m.terms_free_title(...text), body: freeUse.join(" ") }]
+      : []),
     { title: m.terms_payment_title(...text), body: payment.join("\n") },
     { title: m.terms_withdrawal_title(...text), body: withdrawal.join("\n") },
     {

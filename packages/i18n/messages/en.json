@@ -508,5 +508,14 @@
   "team_full_remove": "To invite someone, first remove a member or cancel an invitation.",
   "team_see_plans": "See the plans",
   "error_no_place_left": "All the places of your plan are taken.",
-  "error_organization_full": "This organization has no place left in its plan. Tell the person who invited you."
+  "error_organization_full": "This organization has no place left in its plan. Tell the person who invited you.",
+  "error_free_already_used": "The free plan is limited to one per person, and it was already used with this address, this browser or this connection. Use your first organization or choose a plan. If this is a mistake, write to support.",
+  "error_free_sold_out": "All the free places of this month are taken. Come back next month or choose a plan.",
+  "error_free_temporary_email": "The free plan needs a permanent email address. Change yours in the settings or choose a plan.",
+  "pricing_one_free": "One free plan per person.",
+  "pricing_one_free_places": "One free plan per person. Places are limited each month.",
+  "privacy_free_use": "To give the free plan once per person, we keep an encrypted fingerprint of your account and of your email address, and for 30 days the one of your IP address. A cookie, used for nothing else, also recognizes your browser for one year. When you delete your account, these fingerprints disappear about one month later.",
+  "terms_free_title": "Free plan",
+  "terms_free_body": "The free plan and the trials are for one organization per person, with a permanent email address. Opening several accounts to get them several times is not allowed: we can refuse them to the extra accounts.",
+  "terms_free_places": "The number of free places is limited each month. If you used the free plan this month, you keep it until the end of the month. This limit never affects a paid plan."
 }

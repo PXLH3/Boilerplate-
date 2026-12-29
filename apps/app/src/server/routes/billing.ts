@@ -21,6 +21,7 @@ import { reportError } from "../lib/alerts.ts";
 import { getUserLocale } from "../lib/auth.ts";
 import { sendEmail } from "../lib/email.ts";
 import { ApiError } from "../lib/errors.ts";
+import { claimFreeUse } from "../lib/free-use.ts";
 import {
   createRouter,
   dateSchema,
@@ -170,7 +171,7 @@ export const billingRoutes = createRouter()
         .from(subscription)
         .where(eq(subscription.organizationId, organizationId))
         .limit(1);
-      const trialDays = previous ? 0 : commerce.trialDays;
+      const hasTrial = !previous && commerce.trialDays > 0 && (await claimFreeUse(c)) === null;
       const [active] = await db
         .select({ id: subscription.id })
         .from(subscription)
@@ -196,7 +197,7 @@ export const billingRoutes = createRouter()
         ...(await getSellerOptions(db, organizationId)),
         subscription_data: {
           metadata: { organizationId },
-          ...(trialDays > 0 && { trial_period_days: trialDays }),
+          ...(hasTrial && { trial_period_days: commerce.trialDays }),
         },
         success_url: `${returnUrl}?checkout=success`,
         cancel_url: returnUrl,
